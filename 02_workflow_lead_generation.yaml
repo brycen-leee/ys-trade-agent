@@ -1,0 +1,264 @@
+# =====================================================================
+# CNC 非标零件外贸获客 · 标准工作流 (v3.0)
+# 适配：Work Buddy / DeepSeek harness / 任意支持 workflow+skill 的 Agent 运行时
+# 用法：把本文件放入 harness 的 workflow 目录；把 03_skills/ 下 7 个 SKILL.md
+#       安装到技能库；把 06_assets 与 04_taxonomy 作为 assets 挂载。
+# =====================================================================
+apiVersion: harness/v1
+kind: Workflow
+metadata:
+  name: lead-generation
+  version: 3.0.0
+  description: >
+    从一句自然语言指令出发，完成 战役解析→关键词矩阵→搜索→排重→评估→
+    联系人挖掘→开发信→CRM 的完整线索开发流水线。
+  owner: liyonggui@ysjxgs.cn
+  tags: [b2b, lead-generation, cnc, foreign-trade]
+
+spec:
+  # -----------------------------------------------------------------
+  # 触发方式
+  # -----------------------------------------------------------------
+  trigger:
+    type: command
+    pattern: "我销售[零件/品类]，想开发[地区]的[品类]客户"
+    examples:
+      - "我销售定制法兰和轮毂，想开发美国的 automobile wheel hub 客户"
+      - "我销售精密金属壳体，想开发中东的美容设备品牌客户"
+    schedule: null          # 也可由定时器触发增量搜索（见 execution_modes）
+
+  # -----------------------------------------------------------------
+  # 输入
+  # -----------------------------------------------------------------
+  inputs:
+    - name: instruction_raw
+      type: string
+      required: true
+      description: 用户原始指令（战役解析的唯一依据）
+    - name: product_sold
+      type: string
+      required: true
+      description: 我方销售的零件品类（如定制法兰/轮毂/美容仪壳体）
+    - name: region_target
+      type: string
+      required: true
+      description: 目标地区（国家/州/城市粒度）
+    - name: category_hint
+      type: string
+      required: false
+      description: 用户给出的品类提示（可覆盖框架推荐）
+
+  # -----------------------------------------------------------------
+  # 静态资产（运行时只读，按版本管理）
+  # -----------------------------------------------------------------
+  assets:
+    - id: company_profile
+      path: 06_assets/company_profile.md
+      usage: 开发信素材、评分时的我方能力基线
+    - id: taxonomy_runtime
+      path: 04_taxonomy/品类框架v4_运行时索引.xlsx
+      usage: 战役解析时匹配 L1/L2/L3/应用场景/搜索模板/认证门槛
+    - id: lead_schema
+      path: 05_lead_schema/lead_schema_v2.json
+      usage: 所有 Agent 的字段读写契约
+    - id: crm_workbook
+      path: 05_lead_schema/lead_generation_template_v2.xlsx
+      usage: 唯一线索事实来源（Single Source of Truth）
+    - id: dedup_list
+      path: 06_assets/dedup_domains.csv
+      usage: 历史排重清单（存在则加载，不存在则跳过）
+
+  # -----------------------------------------------------------------
+  # 执行步骤
+  # -----------------------------------------------------------------
+  steps:
+    - id: S0_validate
+      name: 输入校验
+      skill: null                  # 编排器内置能力，无需 skill
+      do: >
+        校验 instruction_raw 是否同时包含「销售品」与「目标地区」；
+        缺失则向用户追问一句，不猜。
+      outputs: [validated_inputs]
+      on_fail: ask_user
+
+    - id: S1_parse_campaign
+      name: 战役解析与品类需求分析
+      skill: campaign-brief
+      inputs: [instruction_raw, product_sold, region_target, category_hint, taxonomy_runtime]
+      do: >
+        1) 从指令中抽取 product_sold / region_target；
+        2) 在《运行时索引》中反查该零件/品类对应的 L1/L2/L3 与应用场景；
+        3) 判断该品类是否存在非标定制需求（需求证据等级）；
+        4) 生成战役记录（CAM-…）与关键词矩阵（10 组，含排除词与信息源）。
+      outputs: [campaign_record, taxonomy_match, keyword_matrix]
+      on_fail: fallback_to_manual_seed   # 匹配不到 → 请用户给 2-3 个种子客户/关键词
+
+    - id: S2_gate_keyword
+      name: 检查点① 关键词矩阵确认
+      skill: null
+      gate: G1
+      do: >
+        把关键词矩阵以表格呈现（编号|搜索词|排除词|信息源|预期客户类型），
+        等待用户确认或修改；未确认不得进入 S3。
+      outputs: [confirmed_keyword_matrix]
+      on_fail: block
+
+    - id: S3_search
+      name: 搜索与候选抓取
+      skill: lead-search
+      inputs: [confirmed_keyword_matrix, region_target, taxonomy_match]
+      do: >
+        每个关键词翻 3-5 页；首页大厂只记录不深挖，重点第 2-4 页中小公司；
+        抓取 公司名/网址/一句话简介/国家；排除平台站与加工同行；
+        每条记录 query_used（词@页码）与 lead_source_url。
+      outputs: [raw_candidates]
+      on_fail: retry_with_variant_keywords   # 换同义词/行业词重搜，最多 2 次
+
+    - id: S4_dedup
+      name: 排重
+      skill: null
+      inputs: [raw_candidates, crm_workbook, dedup_list]
+      do: >
+        按 domain 与《线索库》已有值 + 历史清单比对；
+        重复线索标 dedup_status=历史-重复/本轮-重复，不进入评估。
+      outputs: [unique_candidates]
+      on_fail: continue_with_warning
+
+    - id: S5_evaluate
+      name: 背景分析与评分
+      skill: lead-evaluator
+      inputs: [unique_candidates, company_profile]
+      do: >
+        逐个访问官网，按 性质/规模/零件需求/外包信号/地区/增长 打分；
+        同行一票否决；输出 fit_score/tier/fit_detail/hook/evidence；
+        仅 S/A 进入联系人挖掘。
+      outputs: [evaluated_leads]
+      on_fail: downgrade_to_pending   # 官网打不开 → 待核实，不强行评分
+
+    - id: S6_contact
+      name: 联系人与邮箱/WhatsApp 挖掘
+      skill: contact-finder
+      when: tier in [S, A]
+      inputs: [evaluated_leads]
+      do: >
+        决策人优先（Founder/CEO > 采购/供应链 > 技术/产品 > 运营 > 客服兜底）；
+        官网 Contact/Team 页 → 领英 → 邮箱格式推测 → 免费工具验证；
+        记录 email_status / email_verified_date / whatsapp / best_channel。
+      outputs: [contacts]
+      on_fail: generic_email_fallback   # 通用邮箱兜底，邮件内请转采购
+
+    - id: S7_email
+      name: 开发信与跟进修列
+      skill: cold-email-writer
+      inputs: [evaluated_leads, contacts, company_profile]
+      do: >
+        基于对方官网内容写 ≤100 词纯文本首封信 + 第3/7/14天跟进；
+        生成 2 个备选标题；签名占位符标注待替换。
+      outputs: [draft_emails]
+      on_fail: rewrite_with_hook
+
+    - id: S8_gate_email
+      name: 检查点② 开发信审核
+      skill: null
+      gate: G2
+      do: >
+        逐封呈现（收件人/标题/正文/钩子），等待用户确认；
+        由用户手动发送，Agent 不代发。
+      outputs: [approved_emails]
+      on_fail: block
+
+    - id: S9_manual_send
+      name: 人工发送
+      skill: null
+      manual: true
+      do: >
+        用户每天发送 3-5 封；发送后回填 first_email_date 与 status=已发送，
+        并按 +3/+7/+14 天登记跟进日期。
+      outputs: [sent_log]
+
+    - id: S10_crm
+      name: CRM 写入与今日任务
+      skill: crm-keeper
+      inputs: [campaign_record, evaluated_leads, contacts, sent_log]
+      do: >
+        按 lead_schema_v2 写入《线索库》《联系人》《战役》；
+        状态机只许正向流转；生成今日任务清单（首封/跟进/超期）。
+      outputs: [crm_updated, todays_tasks]
+      on_fail: rollback_row
+
+    - id: S11_review
+      name: 周复盘与类目回写
+      skill: taxonomy-curator
+      when: weekly
+      inputs: [crm_workbook, campaign_record]
+      do: >
+        汇总漏斗（候选→入围→有邮箱→发送→回复→成交）；
+        输出渠道/关键词效率、废弃词、新需求证据；
+        回写类目框架 v5 与开发信素材库。
+      outputs: [review_report, taxonomy_v5_patch]
+      on_fail: log_only
+
+  # -----------------------------------------------------------------
+  # 人工检查点（硬阻断）
+  # -----------------------------------------------------------------
+  gates:
+    - id: G1
+      after: S2_gate_keyword
+      type: human_confirm
+      block_until: confirmed
+      message: "关键词矩阵确认后才会开始搜索；可修改任意词组。"
+    - id: G2
+      after: S8_gate_email
+      type: human_confirm
+      block_until: confirmed
+      message: "开发信需逐封确认；由用户手动发送，Agent 不代发。"
+    - id: G3
+      after: reply_received
+      type: human_decision
+      block_until: decided
+      message: "客户回复后，价格/账期/MOQ 由用户拍板，Agent 仅协助起草。"
+
+  # -----------------------------------------------------------------
+  # 输出
+  # -----------------------------------------------------------------
+  outputs:
+    - name: campaign_record
+      destination: crm_workbook.战役
+    - name: leads
+      destination: crm_workbook.线索库
+    - name: contacts
+      destination: crm_workbook.联系人
+    - name: review_report
+      destination: download/review/
+    - name: taxonomy_patch
+      destination: 04_taxonomy/
+
+  # -----------------------------------------------------------------
+  # 错误策略与可观测性
+  # -----------------------------------------------------------------
+  error_policy:
+    max_retries_per_step: 2
+    on_repeated_failure: pause_and_report
+    never_guess_missing_fields: true
+    unknown_value_label: "待核实"
+  logging:
+    - step_id, started_at, finished_at, status
+    - leads_created, leads_deduped, leads_evaluated
+    - emails_drafted, emails_approved
+    - gate_decisions（谁在何时确认/修改了什么）
+  execution_modes:
+    - interactive      # 对话内逐步执行（默认）
+    - scheduled_incremental   # 每周增量搜索（n8n/Dify/Coze）
+    - daily_tasks      # 每天生成今日任务清单
+
+  # -----------------------------------------------------------------
+  # 状态机（唯一真相）
+  # -----------------------------------------------------------------
+  state_machine:
+    lead: [待筛选, 已评估-入围, 已评估-剔除, 已挖联系人, 信待审核, 已发送,
+           跟进1, 跟进2, 跟进3, 已回复, 报价中, 已成交, 已放弃, 暂停]
+    rules:
+      - 只许正向流转或转「已放弃」
+      - 转「已放弃」必须填 lost_reason
+      - 同行（纯机加工厂）→ 已评估-剔除
+# 注：部分内容可能由AI生成
