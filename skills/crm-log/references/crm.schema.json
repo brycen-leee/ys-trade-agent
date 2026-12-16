@@ -1,0 +1,182 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ysjxgs.cn/schemas/crm.schema.json",
+  "title": "甬升机械外贸跟单 CRM 记录",
+  "description": "JSONL 每行一个对象，用 record_type 区分记录类型",
+  "oneOf": [
+    { "$ref": "#/$defs/company" },
+    { "$ref": "#/$defs/contact" },
+    { "$ref": "#/$defs/lead" },
+    { "$ref": "#/$defs/activity" },
+    { "$ref": "#/$defs/quote" },
+    { "$ref": "#/$defs/order" }
+  ],
+  "$defs": {
+    "date": { "type": "string", "format": "date" },
+    "nullableString": { "type": ["string", "null"] },
+    "nullableNumber": { "type": ["number", "null"] },
+    "nullableInteger": { "type": ["integer", "null"] },
+
+    "company": {
+      "type": "object",
+      "required": ["record_type", "record_id", "name_legal", "country", "industry", "company_type", "source_channel", "source_url", "peer_flag", "created_at", "updated_at"],
+      "properties": {
+        "record_type": { "const": "company" },
+        "record_id": { "type": "string" },
+        "name_legal": { "type": "string" },
+        "name_trade": { "$ref": "#/$defs/nullableString" },
+        "country": { "type": "string" },
+        "city": { "$ref": "#/$defs/nullableString" },
+        "address": { "$ref": "#/$defs/nullableString" },
+        "website": { "$ref": "#/$defs/nullableString" },
+        "industry": { "type": "string" },
+        "company_type": { "enum": ["品牌商", "OEM", "经销商", "工程承包", "同行", "未知"] },
+        "employee_band": { "enum": ["1-5", "6-20", "21-100", "100+", null] },
+        "revenue_band": { "$ref": "#/$defs/nullableString" },
+        "founded_year": { "$ref": "#/$defs/nullableInteger" },
+        "import_evidence": { "$ref": "#/$defs/nullableString" },
+        "source_channel": { "enum": ["海关提单", "展商名录", "协会", "黄页", "地图", "LinkedIn"] },
+        "source_url": { "type": "string" },
+        "peer_flag": { "type": "boolean" },
+        "notes": { "$ref": "#/$defs/nullableString" },
+        "created_at": { "$ref": "#/$defs/date" },
+        "updated_at": { "$ref": "#/$defs/date" }
+      },
+      "additionalProperties": false
+    },
+
+    "contact": {
+      "type": "object",
+      "required": ["record_type", "record_id", "company_id", "full_name", "title", "email_verified", "is_generic", "is_decision_maker", "opt_out"],
+      "properties": {
+        "record_type": { "const": "contact" },
+        "record_id": { "type": "string" },
+        "company_id": { "type": "string" },
+        "full_name": { "type": "string" },
+        "title": { "type": "string" },
+        "department": { "$ref": "#/$defs/nullableString" },
+        "seniority": { "$ref": "#/$defs/nullableString" },
+        "email": { "$ref": "#/$defs/nullableString" },
+        "email_source": { "enum": ["官网", "推断", "第三方库", null] },
+        "email_verified": { "type": "boolean" },
+        "is_generic": { "type": "boolean" },
+        "phone": { "$ref": "#/$defs/nullableString" },
+        "whatsapp": { "$ref": "#/$defs/nullableString" },
+        "linkedin_url": { "$ref": "#/$defs/nullableString" },
+        "language": { "$ref": "#/$defs/nullableString" },
+        "timezone": { "$ref": "#/$defs/nullableString" },
+        "is_decision_maker": { "type": "boolean" },
+        "opt_out": { "type": "boolean" },
+        "notes": { "$ref": "#/$defs/nullableString" }
+      },
+      "additionalProperties": false
+    },
+
+    "lead": {
+      "type": "object",
+      "required": ["record_type", "record_id", "company_id", "part_category", "part_name_en", "fit_verdict", "score_total", "score_breakdown", "grade", "stage", "owner", "created_at", "updated_at"],
+      "properties": {
+        "record_type": { "const": "lead" },
+        "record_id": { "type": "string" },
+        "company_id": { "type": "string" },
+        "primary_contact_id": { "$ref": "#/$defs/nullableString" },
+        "part_category": { "type": "string" },
+        "part_name_en": { "type": "string" },
+        "machining_form": { "$ref": "#/$defs/nullableString" },
+        "material": { "$ref": "#/$defs/nullableString" },
+        "tolerance": { "$ref": "#/$defs/nullableString" },
+        "surface_finish": { "$ref": "#/$defs/nullableString" },
+        "batch_size": { "$ref": "#/$defs/nullableString" },
+        "annual_volume_est": { "$ref": "#/$defs/nullableString" },
+        "target_price": { "$ref": "#/$defs/nullableNumber" },
+        "currency": { "$ref": "#/$defs/nullableString" },
+        "incoterm": { "$ref": "#/$defs/nullableString" },
+        "fit_verdict": { "enum": ["开发", "降级", "放弃"] },
+        "score_total": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "score_breakdown": { "type": "string" },
+        "grade": { "enum": ["A", "B", "C"] },
+        "stage": { "enum": ["新线索", "已联系", "已回复", "已报价", "样品中", "试单", "成交", "失败", "搁置"] },
+        "owner": { "type": "string" },
+        "next_action": { "$ref": "#/$defs/nullableString" },
+        "next_action_date": { "oneOf": [{ "$ref": "#/$defs/date" }, { "type": "null" }] },
+        "lost_reason": { "$ref": "#/$defs/nullableString" },
+        "blocker": { "$ref": "#/$defs/nullableString" },
+        "created_at": { "$ref": "#/$defs/date" },
+        "updated_at": { "$ref": "#/$defs/date" }
+      },
+      "additionalProperties": false
+    },
+
+    "activity": {
+      "type": "object",
+      "required": ["record_type", "record_id", "lead_id", "activity_date", "channel", "direction", "summary", "status"],
+      "properties": {
+        "record_type": { "const": "activity" },
+        "record_id": { "type": "string" },
+        "lead_id": { "type": "string" },
+        "activity_date": { "$ref": "#/$defs/date" },
+        "channel": { "enum": ["email", "whatsapp", "linkedin", "phone", "meeting"] },
+        "direction": { "enum": ["out", "in"] },
+        "subject": { "$ref": "#/$defs/nullableString" },
+        "summary": { "type": "string" },
+        "result": { "$ref": "#/$defs/nullableString" },
+        "next_step": { "$ref": "#/$defs/nullableString" },
+        "status": { "enum": ["draft", "sent", "replied"] },
+        "attachments": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+
+    "quote": {
+      "type": "object",
+      "required": ["record_type", "record_id", "lead_id", "quote_date", "part_name", "material", "qty", "unit_price", "currency", "incoterm", "status"],
+      "properties": {
+        "record_type": { "const": "quote" },
+        "record_id": { "type": "string" },
+        "lead_id": { "type": "string" },
+        "quote_date": { "$ref": "#/$defs/date" },
+        "part_name": { "type": "string" },
+        "drawing_rev": { "$ref": "#/$defs/nullableString" },
+        "material": { "type": "string" },
+        "qty": { "type": "integer", "minimum": 1 },
+        "unit_price": { "type": "number", "minimum": 0 },
+        "currency": { "type": "string" },
+        "incoterm": { "type": "string" },
+        "lead_time_days": { "$ref": "#/$defs/nullableInteger" },
+        "validity_date": { "oneOf": [{ "$ref": "#/$defs/date" }, { "type": "null" }] },
+        "moq": { "$ref": "#/$defs/nullableInteger" },
+        "tooling_cost": { "$ref": "#/$defs/nullableNumber" },
+        "status": { "enum": ["草稿", "已发", "已回", "失效"] },
+        "notes": { "$ref": "#/$defs/nullableString" }
+      },
+      "additionalProperties": false
+    },
+
+    "order": {
+      "type": "object",
+      "required": ["record_type", "record_id", "lead_id", "po_number", "order_date", "amount", "currency", "payment_terms", "incoterm", "production_status", "payment_status"],
+      "properties": {
+        "record_type": { "const": "order" },
+        "record_id": { "type": "string" },
+        "lead_id": { "type": "string" },
+        "quote_id": { "$ref": "#/$defs/nullableString" },
+        "po_number": { "type": "string" },
+        "order_date": { "$ref": "#/$defs/date" },
+        "amount": { "type": "number", "minimum": 0 },
+        "currency": { "type": "string" },
+        "payment_terms": { "type": "string" },
+        "incoterm": { "type": "string" },
+        "production_status": { "enum": ["待排产", "生产中", "检验中", "待发货", "已发货"] },
+        "inspection_status": { "$ref": "#/$defs/nullableString" },
+        "ship_date": { "oneOf": [{ "$ref": "#/$defs/date" }, { "type": "null" }] },
+        "tracking_no": { "$ref": "#/$defs/nullableString" },
+        "invoice_no": { "$ref": "#/$defs/nullableString" },
+        "payment_status": { "enum": ["未收", "部分", "已收"] },
+        "paid_amount": { "$ref": "#/$defs/nullableNumber" },
+        "balance": { "$ref": "#/$defs/nullableNumber" },
+        "notes": { "$ref": "#/$defs/nullableString" }
+      },
+      "additionalProperties": false
+    }
+  }
+}

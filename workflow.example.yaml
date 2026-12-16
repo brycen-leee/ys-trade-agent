@@ -1,0 +1,33 @@
+# 外层编排骨架示意。
+# 字段名以你本地 DeepSeek Harness / WorkBuddy 版本为准，skill 本身不依赖这个文件。
+# 这里只管三件事：什么时候跑、跑哪一轮、结果放哪、跑完通知谁。
+# 判断和步骤都在 skills/ 里，这里不写任何业务规则。
+
+name: ysjx-leadgen
+description: 按品类和地区跑一轮客户开发
+
+triggers:
+  - type: manual
+  - type: schedule
+    cron: "0 9 * * 1"
+
+input:
+  region: "Germany"
+  part_category: "wheel hub"
+  target_count: 30
+
+steps:
+  - id: run_once
+    skill: leadgen-router
+    input:
+      region: "{{ input.region }}"
+      part_category: "{{ input.part_category }}"
+      target_count: "{{ input.target_count }}"
+    output:
+      dir: "runs/{{ today }}_{{ input.part_category }}_{{ input.region }}"
+
+  - id: notify
+    plugin: notify
+    input:
+      title: "客户开发跑完"
+      message: "{{ steps.run_once.output.summary }}"
