@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ysjxgs.cn/schemas/lead.schema.json",
+  "title": "Lead",
+  "description": "lead-qualify 的产物 qualified.json 的单条记录。评分维度与分档见 knowledge/qualify_rules.md，地区不参与评分。",
+  "type": "object",
+  "required": [
+    "company_name",
+    "domain",
+    "country",
+    "source_url",
+    "product_evidence",
+    "score_total",
+    "score_breakdown",
+    "score_evidence",
+    "demand_evidence_level",
+    "tier"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "company_name": { "type": "string" },
+    "domain": { "type": "string", "description": "排重主键，全库唯一" },
+    "website": { "type": "string" },
+    "country": { "type": "string" },
+    "city_state": { "type": "string" },
+    "source_url": { "type": "string" },
+    "found_by_query": { "type": "string" },
+    "source_channel": {
+      "enum": ["Google", "Google Maps", "展会名录", "众筹平台", "企业目录", "LinkedIn", "B2B平台"]
+    },
+    "product_evidence": { "type": "string" },
+    "customer_type": {
+      "enum": ["终端品牌", "设备厂", "OEM", "Tier1", "分销商", "维修商", "同行", "待核实"]
+    },
+    "employees": { "type": "string" },
+    "main_products": { "type": "string" },
+    "parts_demand": { "type": "string", "description": "推测要我们做什么件，含材质工艺批量" },
+    "cert_requirement": {
+      "enum": ["无强制认证", "ISO9001", "ISO13485", "IATF16949", "AS9100", "HAF601", "其他强制认证", "待核实"]
+    },
+    "own_machining": { "enum": ["none", "partial", "full", "待核实"] },
+    "demand_evidence_level": {
+      "enum": ["潜在匹配", "明确需求"],
+      "description": "默认潜在匹配；只有出现 sourcing/supplier/OEM/looking for manufacturer 等采购表述才升级"
+    },
+    "score_total": { "type": "integer", "minimum": 0, "maximum": 100 },
+    "score_breakdown": {
+      "type": "object",
+      "required": ["非标匹配", "外包可能性", "能力覆盖", "需求证据", "规模匹配"],
+      "additionalProperties": false,
+      "properties": {
+        "非标匹配": { "type": "integer", "enum": [0, 15, 30] },
+        "外包可能性": { "type": "integer", "enum": [5, 15, 25] },
+        "能力覆盖": { "type": "integer", "enum": [0, 15, 20] },
+        "需求证据": { "type": "integer", "enum": [3, 8, 15] },
+        "规模匹配": { "type": "integer", "enum": [2, 5, 6, 10] }
+      }
+    },
+    "score_evidence": {
+      "type": "object",
+      "required": ["非标匹配", "外包可能性", "能力覆盖", "需求证据", "规模匹配"],
+      "additionalProperties": false,
+      "properties": {
+        "非标匹配": { "$ref": "#/$defs/evidence" },
+        "外包可能性": { "$ref": "#/$defs/evidence" },
+        "能力覆盖": { "$ref": "#/$defs/evidence" },
+        "需求证据": { "$ref": "#/$defs/evidence" },
+        "规模匹配": { "$ref": "#/$defs/evidence" }
+      }
+    },
+    "tier": { "enum": ["S", "A", "B", "C"] },
+    "hook": { "type": "string", "description": "开发信切入点，必须能对上 source_url" },
+    "gaps": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "没查清的点"
+    }
+  },
+  "$defs": {
+    "evidence": {
+      "type": "object",
+      "required": ["note", "source_url"],
+      "additionalProperties": false,
+      "properties": {
+        "note": { "type": "string", "description": "一句话依据；查不到写“待核实”" },
+        "source_url": { "type": "string" }
+      }
+    }
+  }
+}

@@ -1,0 +1,191 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ysjxgs.cn/schemas/campaign_brief.schema.json",
+  "title": "CampaignBrief",
+  "description": "一场战役 = 一次 指定地区 × 品类 的客户开发。由 leadgen 编排器的 CARD/KEYWORDS 阶段产出，SEARCH 阶段消费。",
+  "type": "object",
+  "required": [
+    "campaign_id",
+    "created_date",
+    "product_sold",
+    "region_target",
+    "opportunity",
+    "queries"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "campaign_id": {
+      "type": "string",
+      "pattern": "^CAM-[A-Z]{2,4}-[A-Z0-9]{2,6}-[0-9]{2}$",
+      "description": "CAM-地区缩写-品类缩写-两位序号",
+      "examples": ["CAM-US-WHEEL-01", "CAM-DE-INDU-02"]
+    },
+    "created_date": { "type": "string", "format": "date" },
+    "owner": {
+      "type": "string",
+      "enum": ["liyonggui", "lizhanzheng"]
+    },
+    "instruction_raw": {
+      "type": "string",
+      "description": "用户原话，战役解析的唯一依据"
+    },
+    "product_sold": {
+      "type": "string",
+      "description": "我方销售的零件，含材质与工艺时写清楚",
+      "examples": ["定制铝合金轮毂垫片与法兰", "手持美容仪铝合金外壳"]
+    },
+    "region_target": {
+      "type": "string",
+      "description": "国家或地区，粒度到国家；州/城市写在 queries 里",
+      "examples": ["Germany", "United States"]
+    },
+    "app_code": {
+      "type": ["string", "null"],
+      "pattern": "^APP-[A-Z0-9]+-[0-9]{3}$",
+      "description": "命中的场景卡编号；表里没有时为 null，并在 opportunity.gaps 里说明"
+    },
+    "customer_types": {
+      "type": "array",
+      "items": { "type": "string" },
+      "minItems": 1,
+      "description": "本场要开发的客户类型，逐条对应到具体公司形态，不写泛泛的 manufacturer",
+      "examples": [["改装轮毂品牌", "轮毂配件品牌", "定制轮毂厂"]]
+    },
+    "search_language": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": ["English", "Deutsch", "Español", "Français", "Italiano", "العربية", "日本語", "한국어", "Tiếng Việt", "Português", "其他"]
+      },
+      "minItems": 1
+    },
+    "target_count": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "default": 15,
+      "description": "目标入围线索数（S/A 级）"
+    },
+    "opportunity": {
+      "type": "object",
+      "description": "非标需求判断。任一 answer 为 unknown 时不得开搜，先去查。",
+      "required": ["metal_parts", "custom_vs_standard", "batch_size", "own_machining", "certification", "verdict"],
+      "additionalProperties": false,
+      "properties": {
+        "metal_parts": {
+          "type": "object",
+          "description": "产品里有没有金属结构件或外观件",
+          "required": ["answer", "evidence"],
+          "properties": {
+            "answer": { "enum": ["yes", "no", "unknown"] },
+            "evidence": { "type": "string" }
+          }
+        },
+        "custom_vs_standard": {
+          "type": "object",
+          "description": "这些件是标准件（能查到型号）还是按图定制",
+          "required": ["answer", "evidence"],
+          "properties": {
+            "answer": { "enum": ["custom", "semi", "standard", "unknown"] },
+            "evidence": { "type": "string" }
+          }
+        },
+        "batch_size": {
+          "type": "object",
+          "required": ["answer", "evidence"],
+          "properties": {
+            "answer": { "enum": ["prototype", "small", "medium", "large", "unknown"] },
+            "evidence": { "type": "string" }
+          }
+        },
+        "own_machining": {
+          "type": "object",
+          "description": "客户自己有没有机加车间；有的话只买它做不了的件",
+          "required": ["answer", "evidence"],
+          "properties": {
+            "answer": { "enum": ["none", "partial", "full", "unknown"] },
+            "evidence": { "type": "string" }
+          }
+        },
+        "certification": {
+          "type": "object",
+          "required": ["answer", "evidence"],
+          "properties": {
+            "answer": {
+              "enum": ["无强制认证", "ISO9001", "ISO13485", "IATF16949", "AS9100", "HAF601", "其他强制认证", "待核实"]
+            },
+            "evidence": { "type": "string" }
+          }
+        },
+        "outsourced_processes": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "需要外协的工艺，开发信里不能说成自有",
+          "examples": [["阳极氧化", "电镀", "热处理"]]
+        },
+        "verdict": {
+          "enum": ["go", "go_with_caveat", "no_go"],
+          "description": "no_go 时输出理由并停止，不开搜"
+        },
+        "verdict_reason": { "type": "string" },
+        "gaps": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "没查清的点"
+        }
+      }
+    },
+    "queries": {
+      "type": "array",
+      "description": "关键词矩阵。总数 ≤ 30，经 GATE1 用户确认后才生效。",
+      "minItems": 1,
+      "maxItems": 30,
+      "items": {
+        "type": "object",
+        "required": ["query", "intent", "expected_type", "channel", "language"],
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "完整搜索式。禁止出现 machining / machine shop / CNC parts / custom machining / supplier；禁止 -ISO -IATF -certification",
+            "examples": [
+              "\"forged wheel\" brand Germany",
+              "Felgenhersteller Deutschland",
+              "site:sema.org exhibitor wheel"
+            ]
+          },
+          "intent": { "type": "string", "description": "这条词想找到什么" },
+          "expected_type": {
+            "type": "string",
+            "description": "预期客户类型，必须是 customer_types 之一"
+          },
+          "channel": {
+            "enum": ["Google", "Google Maps", "展会名录", "众筹平台", "企业目录", "LinkedIn", "B2B平台"]
+          },
+          "language": { "type": "string" },
+          "exclusions": {
+            "type": "array",
+            "items": { "type": "string" },
+            "default": ["-alibaba", "-made-in-china", "-1688", "-globalsources", "-amazon", "-aliexpress"]
+          }
+        }
+      }
+    },
+    "gate1": {
+      "type": "object",
+      "description": "检查点①记录；confirmed 为 false 时不得进入 SEARCH",
+      "required": ["confirmed"],
+      "properties": {
+        "confirmed": { "type": "boolean" },
+        "confirmed_by": { "type": "string" },
+        "confirmed_at": { "type": "string", "format": "date-time" },
+        "changes": { "type": "string", "description": "用户改了什么" }
+      }
+    },
+    "status": {
+      "enum": ["进行中", "已完成", "暂停", "复盘完成"],
+      "default": "进行中"
+    },
+    "notes": { "type": "string" }
+  }
+}

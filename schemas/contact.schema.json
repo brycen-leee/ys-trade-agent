@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ysjxgs.cn/schemas/contact.schema.json",
+  "title": "Contact",
+  "description": "contact-finder 的产物 contacts.json 的单条记录。只采公开商业信息，不猜邮箱，找不到就留空。",
+  "type": "object",
+  "required": [
+    "company_name",
+    "domain",
+    "email_type",
+    "email_verified",
+    "source_url",
+    "gdpr_applicable"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "company_name": { "type": "string" },
+    "domain": { "type": "string" },
+    "person_name": { "type": "string", "description": "官网或公开页面上出现的名字；找不到留空" },
+    "title": { "type": "string", "description": "原文职位；找不到留空" },
+    "email": { "type": "string", "description": "没有就留空，不许拼规则猜" },
+    "email_type": {
+      "enum": ["personal", "generic", "none"],
+      "description": "generic 指 info@/hello@/contact@/sales@，不算决策人邮箱"
+    },
+    "email_verified": {
+      "type": "boolean",
+      "description": "有验证工具并验证过才为 true；没有工具一律 false"
+    },
+    "verification_tool": { "type": "string", "description": "用了哪个验证工具；没用留空" },
+    "contact_form_url": { "type": "string", "description": "只有关键表单没有邮箱时填" },
+    "linkedin_url": { "type": "string", "description": "公开公司页或个人公开页" },
+    "source_url": { "type": "string", "description": "这个联系方式出现在哪个页面；为空不得录入" },
+    "gdpr_applicable": {
+      "type": "boolean",
+      "description": "country 属于欧盟时为 true，EMAIL 阶段首封信须说明来源并给退订方式"
+    },
+    "notes": { "type": "string" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "email_type": { "enum": ["personal", "generic"] } } },
+      "then": { "required": ["email"] }
+    }
+  ]
+}
