@@ -1,0 +1,44 @@
+{
+  "account_segment": "channel_partner",
+  "upstream_role": "分销商/贸易商",
+  "main_business": "德国 APEX 集团（1988 年 Schweinfurt 创立）在海湾/中东/西非的独家分销体系；APEX OF GULF FZE（1997 年设于杰贝阿里自贸区，100% 子公司）负责海湾市场，分销欧系乘用车/卡车 OE 品牌发动机件、动力总成、转向悬挂件（ELRING/KS KOLBENSCHMIDT/BF/Pierburg/TRW/BorgWarner 等）；集团 60 人、10,000 sqm 仓库、>350 合作伙伴",
+  "employees": "60（集团口径）",
+  "competitor_flag": false,
+  "competitor_reason": null,
+  "pages_checked": ["home", "products", "about", "news", "contact", "trade_show_directory"],
+  "pages_unreachable": ["linkedin_company_page"],
+  "score_components": {"manufacturing_demand": 16, "outsourcing_likelihood": 10, "process_capability_fit": 10, "scale_and_repeatability": 12, "contactability": 8},
+  "total_score": 56,
+  "fit_score": 56,
+  "grade": "C",
+  "tier": "C",
+  "decision": "nurture",
+  "recommended_status": "已评估-入围",
+  "component_opportunities": [
+    {"component_name": "crankcase / cast engine parts（欧系乘用车与卡车）", "fit_level": "medium"}
+  ],
+  "custom_part_demand_evidence": "Automechanika Dubai 参展商档案产品组含 Cast Parts For Engines、Crankcases、Crankshafts、Connecting Rods，但货源为签约德国 OE 品牌而非按图定制采购",
+  "outsourcing_signal": "分销商常态向制造商进货，但官网自述与德国 OE 品牌独家合作（avoid distributing competing OE-brands in the same sales area），对新供应商开放度未证实",
+  "capability_gap": ["货源锁定德国 OE 品牌，非授权白牌切入需性价比与未覆盖机型/价位角度", "欧系缸体质量规格与图纸来源待确认", "其销售区域品牌独占安排可能限制同区新品上架"],
+  "hook": "Automechanika 档案产品组含 Cast Parts For Engines 与 Crankcases（欧系车卡）；在其 OE 品牌覆盖不到的机型与价位段，甬升可按图中批供应机加工壳体件作补充 SKU。",
+  "hook_source_url": "https://exhibitor.automechanikadubai.com/exhibitor-search-en/exhibitor-search.detail.html/apex-of-gulf-fze.html",
+  "email_brief": {
+    "their_product": "exclusive Gulf/ME/West-Africa distribution of German OE-brand engine components, power train and chassis parts for European cars & trucks",
+    "part_hypothesis": "machined crankcases / cast engine parts as value-tier SKUs for models and price points their OE brand partners do not cover",
+    "buying_context": "brand-locked exclusive distribution (avoids competing OE-brands per territory); active at Automechanika Dubai 2024; 60 staff, 10,000 sqm warehouse, >350 partners",
+    "yongsheng_proof": "35+ CNC lathes and 8 machining centers (±0.005 mm positioning, max 800×600 mm), CMM 100% dimensional/geometric inspection, small-to-mid batches",
+    "hook": "your product groups include crankcases and cast engine parts - a spec-matched value-tier line could fill the models your German principals leave uncovered",
+    "hook_source_url": "https://exhibitor.automechanikadubai.com/exhibitor-search-en/exhibitor-search.detail.html/apex-of-gulf-fze.html"
+  },
+  "rationale": "产品线与缸体直接重叠（crankcases/cast parts 在售）但渠道被德国 OE 品牌独家绑定，对新供应商开放度存疑，外购与能力匹配取中低分；规模、复购与联系人可触达（创始人具名）良好；56 分 C 档培育入围，优先验证其是否接受非 OE 白牌货源。",
+  "iso_requirement": "无强制认证（其分销品牌 Tigril 持 ISO 9001:2015，TÜV Rheinland 认证）",
+  "evidence": [
+    {"claim": "集团事实：>30 年、60 员工、10,000 sqm 仓库、>350 合作伙伴；O.E. quality 产品含 engine components、power train、steering & suspension（欧系乘用+卡车+工业应用）", "source_url": "https://apex-gmbh.de/", "source_type": "official_website", "confidence": "high", "page": "home"},
+    {"claim": "1988 年创立于 Schweinfurt，创始人 Dr. Abbas Safieddine 与 Dipl.-Ing. Abboud Djaroueh 具名；APEX OF GULF 1997 年设于杰贝阿里自贸区为 100% 子公司并承担海湾市场销售", "source_url": "https://apex-gmbh.de/about-us", "source_type": "official_website", "confidence": "high", "page": "about"},
+    {"claim": "Brands 页：发动机件来自 Elring、KOLBENSCHMIDT、TRW Engine Components、BF、BorgWarner 等德国制造商（OE 品牌分销）", "source_url": "https://apex-gmbh.de/brands-partners", "source_type": "official_website", "confidence": "high", "page": "products"},
+    {"claim": "Automechanika Dubai 参展商档案：产品组含 Cast Parts For Engines、Crankcases、Crankshafts、Connecting Rods；地址 Jebel Ali Freezone", "source_url": "https://exhibitor.automechanikadubai.com/exhibitor-search-en/exhibitor-search.detail.html/apex-of-gulf-fze.html", "source_type": "trade_show", "confidence": "high", "page": "trade_show_directory"},
+    {"claim": "官网自述「APEX avoids distributing competing OE-brands in the same sales area」，即品牌独家绑定分销模式", "source_url": "https://apex-gmbh.de/about-us", "source_type": "official_website", "confidence": "high", "page": "about"},
+    {"claim": "News：2024 年参加 Automechanika Dubai（Hall 2 D12）与 Frankfurt，旗下 Tigril 品牌 ISO 9001:2015（TÜV Rheinland）；联系 info@apexgulf.ae + 表单", "source_url": "https://apex-gmbh.de/news-events", "source_type": "official_website", "confidence": "medium", "page": "news"}
+  ],
+  "demand_evidence": "品类重叠证据（Cast Parts For Engines / Crankcases 产品组）为间接需求证据，但供货绑定德国 OE 品牌"
+}

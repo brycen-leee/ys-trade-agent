@@ -1,0 +1,27 @@
+{
+ "lead_id": "LEAD-20261222-003",
+ "contact_id": "LEAD-20261222-003-C1",
+ "language": "English",
+ "subject": "Cylinder blocks and short blocks for your 7,000-SKU depot",
+ "alt_subjects": [
+  "Factory-direct cylinder blocks for Sharjah restocking",
+  "Cylinder blocks & short blocks, cast and machined"
+ ],
+ "body": "Hi Gulf Engine Parts team,\n\nYour depot carries 7,000+ overhaul items, with cylinder blocks and short blocks at the top of the list, and ships across the Gulf.\n\nWe manufacture cast-and-machined engine housings — cylinder blocks, short blocks, oil pans — on 8 CNC machining centers up to 800×600 mm, ±0.005 mm positioning accuracy, tolerance per drawing, 100% CMM inspection and full traceability.\n\nCould you pass this to your purchasing desk? Send your top block part numbers and I'll return a free feasibility check and quote.\n\nIf this isn't relevant, just reply \"no\" and I won't follow up.",
+ "followups": [
+  {
+   "day": 3,
+   "body": "One more detail: every block and oil pan ships with a CMM dimensional and geometric inspection report and full material traceability. If not relevant, just reply \"no\"."
+  },
+  {
+   "day": 7,
+   "body": "Which cylinder block part numbers sell fastest for you? Share two or three and we'll confirm casting and machining feasibility. Reply \"no\" to opt out."
+  },
+  {
+   "day": 14,
+   "body": "I'll close the loop here — happy to help whenever you need a second source for cylinder blocks or short blocks. Reply \"no\" and I won't write again."
+  }
+ ],
+ "approval_required_before_sending": true,
+ "draft_status": "needs_review"
+}

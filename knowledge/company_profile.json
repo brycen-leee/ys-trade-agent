@@ -1,0 +1,286 @@
+{
+  "meta": {
+    "name": "company_profile — 甬升机械能力与表述的唯一事实来源",
+    "version": "v3.0",
+    "updated": "2026-12-20",
+    "sources": {
+      "official_website": [
+        "https://www.ysjxgs.cn/",
+        "https://www.ysjxgs.cn/about/6",
+        "https://www.ysjxgs.cn/about/5"
+      ],
+      "user_brief": "用户 2026-12-20 提供"
+    },
+    "policy": "每条事实带 source 与 verified。verified=false 的事实只能内部参考，不得作为已核实事实写进开发信；对外表述遵守 claim_guardrails。"
+  },
+  "identity": {
+    "name_en": "Ningbo Yongsheng Machinery Co., Ltd.",
+    "name_zh": "宁波甬升机械有限公司",
+    "brand_zh": "甬升机械",
+    "website": "https://www.ysjxgs.cn/",
+    "founded_year": 2004,
+    "registered_capital": "RMB 1,000,000",
+    "location": {
+      "zh": "浙江省宁波市海曙区横街西王工业园区",
+      "en": "Hengjie Xiwang Industrial Park, Haishu District, Ningbo, Zhejiang, China",
+      "source": "official_website",
+      "verified": true
+    },
+    "port_proximity": {
+      "value": "宁波临港（用户提供；官网未写具体距离）",
+      "source": "user_brief",
+      "verified": false,
+      "note": "可用于内部判断，对外不要写具体距离/小时数"
+    }
+  },
+  "capabilities": {
+    "equipment": [
+      {
+        "item": "CNC lathes",
+        "value": "35+",
+        "zh": "CNC 车床 35+ 台",
+        "source": "official_website",
+        "verified": true,
+        "note": "适用轴类、套类、回转体；官网称可加工钛合金、不锈钢、铝合金"
+      },
+      {
+        "item": "CNC machining centers",
+        "value": "8",
+        "zh": "CNC 加工中心 8 台",
+        "source": "official_website",
+        "verified": true,
+        "note": "复杂零件铣削/镗削/钻孔；最大工件 800×600 mm"
+      },
+      {
+        "item": "automatic lathes",
+        "value": "6",
+        "zh": "日系自动车床 6 台",
+        "source": "official_website",
+        "verified": true,
+        "note": "表述冲突：官网首页写 Six through-feed lathes（走刀式），Company Profile 页写 Japanese-imported Swiss-type automatic lathes（走心式）；用户口述为走刀式自动车床。对外暂写 6 Japanese automatic lathes，待工厂确认后再写具体机型"
+      }
+    ],
+    "precision": [
+      {
+        "item": "machining center positioning accuracy",
+        "value": "±0.005 mm",
+        "source": "official_website",
+        "verified": true,
+        "qualifier": "这是加工中心的定位精度（设备指标），不等于所有零件的保证公差；具体零件按图纸评估"
+      },
+      {
+        "item": "surface roughness",
+        "value": "down to Ra 0.4",
+        "source": "official_website",
+        "verified": true,
+        "qualifier": "官网写在日系自动车床段落（微小精密件），不要外推为所有工艺的通用保证"
+      },
+      {
+        "item": "min part diameter",
+        "value": "Ø1 mm",
+        "source": "official_website",
+        "verified": true,
+        "qualifier": "自动车床微小件能力"
+      },
+      {
+        "item": "max workpiece on machining center",
+        "value": "800 × 600 mm",
+        "source": "official_website",
+        "verified": true
+      }
+    ],
+    "materials": [
+      {
+        "value": "titanium alloy",
+        "verified": true,
+        "source": "official_website"
+      },
+      {
+        "value": "stainless steel",
+        "verified": true,
+        "source": "official_website"
+      },
+      {
+        "value": "aluminum alloy",
+        "verified": true,
+        "source": "official_website"
+      },
+      {
+        "value": "carbon steel / brass",
+        "verified": false,
+        "source": "user_brief",
+        "note": "官网未列，对外引用谨慎"
+      }
+    ],
+    "processes": [
+      {
+        "value": "CNC turning / milling / turn-mill compound / drilling / tapping / boring",
+        "verified": true,
+        "source": "official_website",
+        "note": "磨削与阳极氧化等表面处理为外协，不得说成自有工序"
+      }
+    ],
+    "batch_profile": [
+      {
+        "item": "positioning",
+        "value": "定制化、中小批量精密零件（customized small-to-medium batch precision parts）",
+        "source": "official_website",
+        "verified": true
+      },
+      {
+        "item": "working range",
+        "value": "打样 1–50 件 / 小批 50–500 件 / 中批 500–2000 件；更大批量需评估",
+        "source": "derived",
+        "verified": false,
+        "note": "内部定位，不是官网承诺"
+      }
+    ],
+    "lead_time": [
+      {
+        "item": "sample lead time",
+        "value": "3–7 天（内部估计）",
+        "source": "derived",
+        "verified": false,
+        "note": "v2 开发信示例写死 5 天/3-5 天，与档案不一致；对外不要在首封承诺具体天数，除非用户确认"
+      }
+    ],
+    "inspection": [
+      {
+        "item": "inspection scope",
+        "value": "全部零件做尺寸与形位/位置公差全检（Comprehensive inspection of dimensional and geometric tolerances on all components）",
+        "source": "official_website",
+        "verified": true
+      },
+      {
+        "item": "equipment",
+        "value": "三坐标测量机（CMM）、投影仪",
+        "source": "official_website",
+        "verified": true
+      },
+      {
+        "item": "traceability",
+        "value": "全流程质控：原材料入厂检验 → 成品检测，完整质量追溯体系；官网称采用德国质量标准",
+        "source": "official_website",
+        "verified": true
+      }
+    ]
+  },
+  "markets_served": {
+    "value": "Europe, America, Japan, South Korea（官网）",
+    "source": "official_website",
+    "verified": true
+  },
+  "team": {
+    "technical_staff": {
+      "value": "10+",
+      "source": "official_website",
+      "verified": true,
+      "note": "官网：Over 10 professional and technical personnel"
+    },
+    "total_employees": {
+      "value": "30–40",
+      "source": "user_brief",
+      "verified": false,
+      "note": "官网未披露，内部参考，不在开发信引用"
+    }
+  },
+  "contacts": {
+    "official_for_outbound": [
+      {
+        "name": "Li Zhanzheng",
+        "email": "lizhanzheng@ysjxgs.cn",
+        "phone": "+86 134 8668 7513",
+        "source": "official_website",
+        "note": "官网联系页公开"
+      }
+    ],
+    "user_provided": [
+      {
+        "name": "Li Yonggui",
+        "email": "liyonggui@ysjxgs.cn",
+        "phone": "+86 182 6262 9995",
+        "source": "user_brief",
+        "note": "用户提供；官网未公开。可作为发件人签名，但对外默认联系方式优先用官网公开邮箱"
+      },
+      {
+        "name": "phone",
+        "phone": "+86 134 8668 7513",
+        "source": "user_brief",
+        "note": "与官网电话一致"
+      }
+    ],
+    "signature_sender": {
+      "name": "{sender_name}",
+      "title": "",
+      "email": "lizhanzheng@ysjxgs.cn",
+      "phone": "+86 134 8668 7513",
+      "note": "签名优先用官网公开邮箱/电话；如需用 liyonggui 签名由用户确认"
+    }
+  },
+  "claim_guardrails": {
+    "never_claim": [
+      "IATF 16949 / ISO 9001 / ISO 13485 / AS9100 / NADCAP / ISO 14001 等任何未核实认证",
+      "世界领先 / 最大 / 顶级 / 20 年+（写 20 years 或 since 2004 可以）",
+      "保证 ±0.005 mm 公差（只能说设备定位精度；零件公差按图纸评估）",
+      "自有磨削、阳极氧化、热处理产线（这些是外协）",
+      "大批量量产能力（定位是中小批量）",
+      "具体交期天数（除非用户确认）",
+      "点名客户案例（未获授权只能写行业，如 a handheld beauty device brand）"
+    ],
+    "must_qualify": [
+      {
+        "claim": "±0.005 mm",
+        "say": "machining centers with ±0.005 mm positioning accuracy — final part tolerance confirmed per drawing"
+      },
+      {
+        "claim": "Ra 0.4",
+        "say": "surface finish down to Ra 0.4 on small turned parts"
+      },
+      {
+        "claim": "6 automatic lathes",
+        "say": "6 Japanese automatic lathes (model type to confirm)"
+      },
+      {
+        "claim": "10+ technicians",
+        "say": "in-house engineering team (10+ technical staff, per company profile)"
+      }
+    ],
+    "safe_proof_points": [
+      "35+ CNC lathes + 8 CNC machining centers + 6 Japanese automatic lathes",
+      "machining centers ±0.005 mm positioning accuracy, workpieces up to 800×600 mm",
+      "small turned parts from Ø1 mm, Ra 0.4",
+      "100% dimensional & geometric tolerance inspection with CMM and projectors",
+      "incoming raw-material inspection → finished-part inspection, full traceability",
+      "titanium / stainless steel / aluminum alloy machining",
+      "since 2004, Ningbo, exporting to Europe / America / Japan / South Korea",
+      "case experience: handheld beauty device aluminium housing; custom flanges & wheel components; microphone housings"
+    ]
+  },
+  "open_verifications": [
+    {
+      "item": "6 台自动车床是走刀式还是走心式（Swiss-type）",
+      "why": "官网两处表述不一致，影响开发信专业度",
+      "action": "问工厂/老板确认后更新 capabilities.equipment[2].note"
+    },
+    {
+      "item": "认证情况",
+      "why": "不少品牌买家首轮会问 ISO9001/IATF16949",
+      "action": "确认是否持有任何体系认证；没有就统一按 guardrail 回答"
+    },
+    {
+      "item": "打样交期与最小起订量",
+      "why": "首封邮件低门槛请求常被追问",
+      "action": "确认后可写入 lead_time 并允许对外"
+    },
+    {
+      "item": "是否可做阳极氧化/发黑等表面处理及是否外协",
+      "why": "外观件询盘必问",
+      "action": "确认外协伙伴与可做的工艺"
+    },
+    {
+      "item": "宁波工厂到港口的实际距离/时效",
+      "why": "user_brief 提到临港优势",
+      "action": "确认后再对外使用"
+    }
+  ]
+}

@@ -1,0 +1,208 @@
+{
+  "meta": {
+    "name": "yongsheng-leadgen handoff schemas (subagent return contracts)",
+    "version": "v3.0",
+    "note": "delegate_task 的 output_schema 用；只约束交接字段，完整字段定义见 ../../schemas/*.v3.schema.json。"
+  },
+  "campaign_brief_return": {
+    "type": "object",
+    "required": ["campaign_record", "component_hypotheses", "taxonomy_match", "keyword_matrix"],
+    "properties": {
+      "campaign_record": {
+        "type": "object",
+        "required": ["campaign_id", "product_sold", "region_target", "industry_l1", "scenario_code", "app_code", "market_path", "search_language", "cert_gate", "fit_tier", "target_count", "keyword_source"],
+        "properties": {
+          "campaign_id": {"type": "string"},
+          "product_sold": {"type": "string"},
+          "region_target": {"type": "string"},
+          "industry_l1": {"type": "string"},
+          "scenario_code": {"type": "string"},
+          "app_code": {"type": "string"},
+          "market_path": {"type": "string"},
+          "search_language": {"type": "string"},
+          "cert_gate": {"type": "string"},
+          "fit_tier": {"enum": ["S", "A", "B", "C", "D"]},
+          "target_count": {"type": "integer"},
+          "keyword_source": {"type": "string"}
+        }
+      },
+      "component_hypotheses": {
+        "type": "array",
+        "items": {"type": "object", "required": ["component_name", "synonyms", "likely_materials", "likely_processes", "customization_reason", "fit_level"]}
+      },
+      "taxonomy_match": {
+        "type": "object",
+        "required": ["scenario_code", "scenario_name", "l1", "l2", "customer_types", "buyer_titles", "cert_gate", "fit_tier", "origin"]
+      },
+      "keyword_matrix": {
+        "type": "array",
+        "minItems": 8,
+        "maxItems": 12,
+        "items": {
+          "type": "object",
+          "required": ["no", "class", "query", "negative", "source", "customer_type"],
+          "properties": {
+            "no": {"type": "integer"},
+            "class": {"type": "string"},
+            "query": {"type": "string"},
+            "negative": {"type": "string"},
+            "source": {"type": "string"},
+            "customer_type": {"type": "string"}
+          }
+        }
+      }
+    }
+  },
+  "candidates": {
+    "type": "object",
+    "required": ["candidates"],
+    "properties": {
+      "candidates": {
+        "type": "array",
+        "maxItems": 5,
+        "items": {
+          "type": "object",
+          "required": ["company_name", "domain", "website", "country", "one_liner", "customer_type_guess", "metal_part_signal", "query_used", "lead_source_url", "source_channel"],
+          "properties": {
+            "company_name": {"type": "string"},
+            "domain": {"type": "string"},
+            "website": {"type": "string"},
+            "country": {"type": "string"},
+            "country_iso2": {"type": "string"},
+            "one_liner": {"type": "string"},
+            "customer_type_guess": {"type": "string"},
+            "metal_part_signal": {"type": "string"},
+            "query_used": {"type": "string"},
+            "lead_source_url": {"type": "string"},
+            "source_channel": {"type": "string"},
+            "competitor_hint": {"enum": ["none", "suspected", "competitor"]},
+            "evidence": {"type": "array", "maxItems": 2}
+          }
+        }
+      },
+      "notes": {"type": "string"}
+    }
+  },
+  "evaluated_leads": {
+    "type": "object",
+    "required": ["evaluated_leads"],
+    "properties": {
+      "evaluated_leads": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["lead_id", "account_segment", "competitor_flag", "pages_checked", "score_components", "total_score", "grade", "decision", "recommended_status", "email_brief"],
+          "properties": {
+            "lead_id": {"type": "string"},
+            "account_segment": {"enum": ["direct_buyer", "potential_buyer", "channel_partner", "competitor", "unknown"]},
+            "upstream_role": {"type": "string"},
+            "competitor_flag": {"type": "boolean"},
+            "competitor_reason": {"type": ["string", "null"]},
+            "pages_checked": {"type": "array", "items": {"type": "string"}},
+            "pages_unreachable": {"type": "array", "items": {"type": "string"}},
+            "score_components": {"type": "object"},
+            "total_score": {"type": ["integer", "null"]},
+            "grade": {"enum": ["A", "B", "C", "D"]},
+            "tier": {"enum": ["S", "A", "B", "C"]},
+            "decision": {"enum": ["prioritize", "qualify", "nurture", "needs_manual_review", "low_priority", "exclude"]},
+            "recommended_status": {"enum": ["待筛选", "已评估-入围", "已评估-剔除"]},
+            "component_opportunities": {"type": "array"},
+            "hook": {"type": "string"},
+            "hook_source_url": {"type": "string"},
+            "email_brief": {
+              "type": "object",
+              "required": ["their_product", "part_hypothesis", "buying_context", "yongsheng_proof", "hook", "hook_source_url"]
+            },
+            "rationale": {"type": "string"},
+            "evidence": {"type": "array", "maxItems": 6}
+          }
+        }
+      }
+    }
+  },
+  "contacts": {
+    "type": "object",
+    "required": ["contacts"],
+    "properties": {
+      "contacts": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["contact_id", "lead_id", "full_name", "email_status", "outreach_eligible", "contact_source_url", "checked_at"],
+          "properties": {
+            "contact_id": {"type": "string"},
+            "lead_id": {"type": "string"},
+            "full_name": {"type": "string"},
+            "job_title": {"type": "string"},
+            "decision_role": {"type": "string"},
+            "buying_role": {"enum": ["decision_maker", "procurement", "sourcing", "technical_evaluator", "engineering_influencer", "general_contact", "unknown"]},
+            "email": {"type": ["string", "null"]},
+            "email_status": {"enum": ["published_official", "published_business_contact", "third_party_listed", "pattern_inferred", "unverified", "not_found"]},
+            "email_source_url": {"type": ["string", "null"]},
+            "linkedin_profile_url": {"type": ["string", "null"]},
+            "phone": {"type": ["string", "null"]},
+            "whatsapp": {"type": ["string", "null"]},
+            "outreach_eligible": {"type": "boolean"},
+            "is_primary": {"type": "boolean"},
+            "contact_source_url": {"type": "string"},
+            "checked_at": {"type": "string"}
+          }
+        }
+      }
+    }
+  },
+  "draft_email": {
+    "type": "object",
+    "required": ["draft_email", "lint"],
+    "properties": {
+      "draft_email": {
+        "type": "object",
+        "required": ["lead_id", "contact_id", "language", "subject", "alt_subjects", "body", "followups", "draft_status"],
+        "properties": {
+          "lead_id": {"type": "string"},
+          "contact_id": {"type": "string"},
+          "language": {"type": "string"},
+          "subject": {"type": "string"},
+          "alt_subjects": {"type": "array", "minItems": 2, "maxItems": 2},
+          "body": {"type": "string", "description": "纯文本正文；签名默认留空（用户邮箱客户端已设置签名）"},
+          "followups": {
+            "type": "array",
+            "minItems": 3,
+            "items": {"type": "object", "required": ["day", "body"], "properties": {"day": {"enum": [3, 7, 14]}, "body": {"type": "string"}}}
+          },
+          "draft_status": {"enum": ["needs_review", "blocked_email_unverified"]}
+        }
+      },
+      "lint": {
+        "type": "object",
+        "required": ["ok", "word_count"],
+        "properties": {"ok": {"type": "boolean"}, "word_count": {"type": "integer"}, "issues": {"type": "array"}}
+      }
+    }
+  },
+  "taxonomy_patch": {
+    "type": "object",
+    "required": ["taxonomy_patch"],
+    "properties": {
+      "taxonomy_patch": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["patch_id", "change_type", "code", "field", "old_value", "new_value", "evidence", "status"],
+          "properties": {
+            "patch_id": {"type": "string"},
+            "change_type": {"enum": ["add_scenario", "update_search_template", "downgrade_tier", "add_component", "deprecate_keyword", "update_cert_gate"]},
+            "code": {"type": "string"},
+            "field": {"type": "string"},
+            "old_value": {},
+            "new_value": {},
+            "evidence": {"type": "string"},
+            "proposed_at": {"type": "string"},
+            "status": {"enum": ["pending_review", "approved", "applied", "rejected", "needs_more_evidence"]}
+          }
+        }
+      },
+      "version_note": {"type": ["object", "null"]}
+    }
+  }
+}

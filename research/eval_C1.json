@@ -1,0 +1,42 @@
+{
+  "account_segment": "channel_partner",
+  "upstream_role": "分销商/贸易商",
+  "main_business": "二手日韩发动机、half cuts、变速箱整柜批发贸易（自营 Sharjah 场站，逐台启动测试并录像，整柜发非洲/海湾/南美/亚洲，仅做批量单）",
+  "employees": "未披露（小型自营场站）",
+  "competitor_flag": false,
+  "competitor_reason": null,
+  "pages_checked": ["home", "products", "about", "contact"],
+  "pages_unreachable": ["linkedin_company_page"],
+  "score_components": {"manufacturing_demand": 3, "outsourcing_likelihood": 2, "process_capability_fit": 2, "scale_and_repeatability": 5, "contactability": 5},
+  "total_score": 17,
+  "fit_score": 17,
+  "grade": "D",
+  "tier": "C",
+  "decision": "low_priority",
+  "recommended_status": "已评估-剔除",
+  "component_opportunities": [
+    {"component_name": "engine block / oil pan（配合其二手整机出口的新件补货）", "fit_level": "low"}
+  ],
+  "custom_part_demand_evidence": "官网与现货目录（292 条）全部为二手整机/half cuts 转售，无任何新制件或按图定制采购表述",
+  "outsourcing_signal": "无生产外购信号：货源为拆车二手总成，采购方式为 WhatsApp 询价整柜，无采购组织痕迹",
+  "capability_gap": ["对方不采购新制机加工件，需求前提不成立"],
+  "hook": "官网称 292 台二手发动机/half cuts 整柜批发出口；若其下游翻新/维修客户需要新缸体、油底壳类壳体件，甬升可按图中小批量供应并全检出货。",
+  "hook_source_url": "https://www.jdmmiamimotors.com/",
+  "email_brief": {
+    "their_product": "292-unit used Japanese/Korean engine, half cut & gearbox stock sold in bulk container loads",
+    "part_hypothesis": "new bare engine blocks / oil pans as replenishment for rebuild-minded buyers",
+    "buying_context": "bulk-only WhatsApp quoting, no visible procurement organization, no new-parts line",
+    "yongsheng_proof": "35+ CNC lathes and 8 machining centers (±0.005 mm positioning, max 800×600 mm), CMM 100% dimensional/geometric inspection on all parts",
+    "hook": "container-scale used engine trade could carry new bare-block / oil-pan replenishment if its rebuild customers ask for new cores",
+    "hook_source_url": "https://www.jdmmiamimotors.com/"
+  },
+  "rationale": "主营为二手总成转售（不生产、不外购新件），官网信息完整故各维按低分而非 unknown 处理；对发动机壳体新品需求基本不成立，17 分 D 档剔除，保留联系方式备查（若未来其转向 reman 业务可重评）。",
+  "iso_requirement": "无强制认证",
+  "evidence": [
+    {"claim": "自述「exports used engines, half cuts and gearboxes from its own yard…Bulk orders only」，场站在 Sharjah Industrial Area 3，法律主体 Miami Motors — Used Auto Spare Parts Trading Co. LLC", "source_url": "https://www.jdmmiamimotors.com/", "source_type": "official_website", "confidence": "high", "page": "home"},
+    {"claim": "现货目录 292 条（Engine 251 / Half Cut 36 / Gearbox 3 / Complete Car 2），覆盖 Toyota/Nissan/Mitsubishi/Isuzu/Hyundai 等机型", "source_url": "https://stockist.jdmmiamimotors.com", "source_type": "official_website", "confidence": "high", "page": "products"},
+    {"claim": "每台售前在场站实测启动并录像，整柜发非洲/海湾/南美/亚洲", "source_url": "https://www.jdmmiamimotors.com/", "source_type": "official_website", "confidence": "high", "page": "about"},
+    {"claim": "全站无自有机加工/复装能力表述；联系方式为 sales@jdmmiamimotors.com + WhatsApp，无具名联系人", "source_url": "https://www.jdmmiamimotors.com/", "source_type": "official_website", "confidence": "high", "page": "contact"}
+  ],
+  "demand_evidence": "无新件需求证据：官网仅二手总成批发（bulk only），未见新制零件或翻新采购表述"
+}

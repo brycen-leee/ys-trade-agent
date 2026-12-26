@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ysjxgs.cn/schemas/contact-v3.json",
+  "title": "Contact v3.0",
+  "description": "联系人，一人一行（data/contacts.jsonl）。字段与 xlsx《联系人》16 列兼容，另加 v3 扩展字段。",
+  "type": "object",
+  "required": ["contact_id", "lead_id", "full_name", "email_status", "contact_source_url"],
+  "properties": {
+    "contact_id": {"type": "string", "pattern": "^LEAD-[0-9]{8}-[0-9]{3}-C[0-9]+$"},
+    "lead_id": {"type": "string"},
+    "campaign_id": {"type": "string"},
+    "full_name": {"type": "string", "description": "模板列 name；无具名时写角色/团队并标 (推测)"},
+    "job_title": {"type": "string", "description": "模板列 title"},
+    "department": {"type": "string"},
+    "decision_role": {"type": "string", "enum": ["决策人(Founder/CEO)", "采购/供应链", "技术/工程", "产品", "运营/商务", "客服(兜底)", "其他"], "description": "模板列 decision_role，优先级即排序"},
+    "buying_role": {"type": "string", "enum": ["decision_maker", "procurement", "sourcing", "technical_evaluator", "engineering_influencer", "general_contact", "unknown"], "description": "v3 扩展"},
+    "email": {"type": "string"},
+    "email_format": {"type": "string", "description": "first@ / first.last@ / flast@ / 通用邮箱(官网明示) / 规则(first.last@domain)"},
+    "email_status": {"type": "string", "enum": ["published_official", "published_business_contact", "third_party_listed", "pattern_inferred", "unverified", "not_found"], "description": "v3 五级置信；导出 xlsx 时映射为 已验证/未验证"},
+    "email_source": {"type": "string", "description": "邮箱来源说明，如 官网Contact页 / 领英 / 格式推测 / Hunter"},
+    "email_source_url": {"type": "string"},
+    "linkedin_profile_url": {"type": "string", "description": "模板列 linkedin"},
+    "phone": {"type": "string", "description": "E.164"},
+    "whatsapp": {"type": ["string", "null"], "description": "E.164；无验证号码不作为首选渠道，仅记录"},
+    "is_primary": {"type": "boolean", "description": "每条线索仅一个 true；导出为 是/否"},
+    "contact_source_url": {"type": "string", "description": "模板列 source_url；无来源不得录入"},
+    "outreach_eligible": {"type": "boolean", "description": "仅 published_official / published_business_contact / third_party_listed 为 true；pattern_inferred 不得自动发送"},
+    "checked_at": {"type": "string", "format": "date"},
+    "notes": {"type": "string"}
+  }
+}

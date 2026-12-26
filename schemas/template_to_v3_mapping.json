@@ -1,0 +1,590 @@
+{
+  "meta": {
+    "name": "template_to_v3_mapping",
+    "version": "v3.0",
+    "purpose": "把《Template-Concise》xlsx 的 78 个既有字段逐一映射到 v3 的实体字段，并列出 v3 新增字段；Agent 写 jsonl，xlsx 由 yslg.py crm export-xlsx 派生。",
+    "rule": "direct=同名直写；rename=改名列；derived=由联系人/活动事件派生；mapped=枚举需转换；v3 新增字段无对应列，建议在模板追加列（见 template_fields.json recommended_v3_delta）。"
+  },
+  "tables": {
+    "leads": {
+      "columns": 48,
+      "map": {
+        "lead_id": {
+          "v3": "lead.jsonl.lead_id",
+          "mode": "direct",
+          "note": "主键 LEAD-YYYYMMDD-NNN，由 yslg.py crm add-lead 生成"
+        },
+        "campaign_id": {
+          "v3": "campaign_id",
+          "mode": "direct",
+          "note": ""
+        },
+        "created_date": {
+          "v3": "created_date",
+          "mode": "direct",
+          "note": ""
+        },
+        "owner": {
+          "v3": "owner",
+          "mode": "direct",
+          "note": "liyonggui / lizhanzheng"
+        },
+        "domain": {
+          "v3": "domain",
+          "mode": "direct",
+          "note": "去重主键；小写去 www."
+        },
+        "dedup_status": {
+          "v3": "dedup_status",
+          "mode": "direct",
+          "note": "唯一 / 历史-重复 / 本轮-重复（v3 枚举 unique/historical_duplicate/round_duplicate 导出时映射回中文）"
+        },
+        "company_name": {
+          "v3": "company_name",
+          "mode": "direct",
+          "note": ""
+        },
+        "website": {
+          "v3": "website",
+          "mode": "direct",
+          "note": ""
+        },
+        "country": {
+          "v3": "country",
+          "mode": "direct",
+          "note": ""
+        },
+        "region_state": {
+          "v3": "region_state",
+          "mode": "direct",
+          "note": ""
+        },
+        "industry_l1": {
+          "v3": "industry_l1",
+          "mode": "direct",
+          "note": "IND-xxx"
+        },
+        "segment_l3": {
+          "v3": "scenario_code",
+          "mode": "direct",
+          "note": "v3 直接填 APP-xxx（场景码）；旧数据可保留 l3_code"
+        },
+        "main_business": {
+          "v3": "main_business",
+          "mode": "direct",
+          "note": "一句话主营业务"
+        },
+        "upstream_role": {
+          "v3": "upstream_role",
+          "mode": "direct",
+          "note": "与 account_segment 映射见 buyer_profiles.template_role_to_segment"
+        },
+        "employees": {
+          "v3": "employees",
+          "mode": "direct",
+          "note": ""
+        },
+        "part_ids": {
+          "v3": "part_ids",
+          "mode": "direct",
+          "note": "旧字段，可空"
+        },
+        "parts_demand": {
+          "v3": "parts_demand",
+          "mode": "direct",
+          "note": ""
+        },
+        "materials": {
+          "v3": "materials",
+          "mode": "direct",
+          "note": ""
+        },
+        "processes": {
+          "v3": "processes",
+          "mode": "direct",
+          "note": ""
+        },
+        "demand_evidence": {
+          "v3": "demand_evidence",
+          "mode": "direct",
+          "note": "四级证据枚举；不得把潜在匹配写成正在采购"
+        },
+        "iso_requirement": {
+          "v3": "iso_requirement",
+          "mode": "direct",
+          "note": "≡ cert_gate"
+        },
+        "fit_score": {
+          "v3": "fit_score",
+          "mode": "direct",
+          "note": "≡ total_score（由 yslg.py score 产出）"
+        },
+        "tier": {
+          "v3": "tier",
+          "mode": "derived",
+          "note": "由 grade+score 映射：A≥85→S；A 80-84→A；B 65-79→B；其余→C"
+        },
+        "hook": {
+          "v3": "hook",
+          "mode": "direct",
+          "note": ""
+        },
+        "source_channel": {
+          "v3": "source_channel",
+          "mode": "direct",
+          "note": ""
+        },
+        "query_used": {
+          "v3": "query_used",
+          "mode": "direct",
+          "note": "含页码 @p2"
+        },
+        "query_source_row": {
+          "v3": "query_source_row",
+          "mode": "direct",
+          "note": "场景码#变体，如 APP-HUB-002#identity"
+        },
+        "contact_name": {
+          "v3": "leads.contact_name",
+          "mode": "derived",
+          "note": "主联系人摘要列，由 crm add-contact 同步，不手填"
+        },
+        "contact_title": {
+          "v3": "leads.contact_title",
+          "mode": "derived",
+          "note": "同上"
+        },
+        "contact_email": {
+          "v3": "leads.contact_email",
+          "mode": "derived",
+          "note": "同上"
+        },
+        "contact_email_status": {
+          "v3": "leads.contact_email_status",
+          "mode": "derived",
+          "note": "同上"
+        },
+        "status": {
+          "v3": "status",
+          "mode": "direct",
+          "note": "由 crm status 推进，不手改"
+        },
+        "next_action": {
+          "v3": "next_action",
+          "mode": "direct",
+          "note": "由 crm status 自动给出，可 --next-action 覆盖"
+        },
+        "next_action_date": {
+          "v3": "next_action_date",
+          "mode": "direct",
+          "note": "同上"
+        },
+        "evidence": {
+          "v3": "evidence",
+          "mode": "direct",
+          "note": "v3 为数组 [{claim,source_url,source_type,confidence,page}]；xlsx 单元格写 JSON 摘要"
+        },
+        "notes": {
+          "v3": "notes",
+          "mode": "direct",
+          "note": ""
+        },
+        "last_updated": {
+          "v3": "last_updated",
+          "mode": "direct",
+          "note": ""
+        },
+        "first_email_date": {
+          "v3": "first_email_date",
+          "mode": "derived",
+          "note": "由 activities(email_sent) 事件回填"
+        },
+        "followup1_date": {
+          "v3": "followup1_date",
+          "mode": "derived",
+          "note": "由 activities(followup_sent) 事件回填"
+        },
+        "followup2_date": {
+          "v3": "followup2_date",
+          "mode": "derived",
+          "note": ""
+        },
+        "followup3_date": {
+          "v3": "followup3_date",
+          "mode": "derived",
+          "note": ""
+        },
+        "reply_date": {
+          "v3": "reply_date",
+          "mode": "derived",
+          "note": "由 activities(replied) 事件回填"
+        },
+        "reply_type": {
+          "v3": "reply_type",
+          "mode": "derived",
+          "note": ""
+        },
+        "quote_date": {
+          "v3": "quote_date",
+          "mode": "derived",
+          "note": "由 activities(quoted) 事件回填"
+        },
+        "quote_amount_usd": {
+          "v3": "quote_amount_usd",
+          "mode": "derived",
+          "note": ""
+        },
+        "order_date": {
+          "v3": "order_date",
+          "mode": "derived",
+          "note": ""
+        },
+        "order_amount_usd": {
+          "v3": "order_amount_usd",
+          "mode": "derived",
+          "note": ""
+        },
+        "lost_reason": {
+          "v3": "lost_reason",
+          "mode": "direct",
+          "note": "转已放弃必填"
+        }
+      },
+      "v3_new_fields": {
+        "account_segment": {
+          "store": "leads.jsonl",
+          "note": "由 upstream_role 映射：direct_buyer / potential_buyer / channel_partner / competitor / unknown"
+        },
+        "scenario_code": {
+          "store": "leads.jsonl",
+          "note": "= segment_l3 的场景码副本，便于检索与统计"
+        },
+        "market_path": {
+          "store": "leads.jsonl",
+          "note": "Alibaba 式 市场>品类>场景 路径"
+        },
+        "country_iso2": {
+          "store": "leads.jsonl",
+          "note": "两位国家码"
+        },
+        "employee_estimate": {
+          "store": "leads.jsonl",
+          "note": "{min,max,source_type,confidence}"
+        },
+        "product_lines": {
+          "store": "leads.jsonl",
+          "note": "产品线字符串数组"
+        },
+        "score_components": {
+          "store": "leads.jsonl",
+          "note": "五维子项（manufacturing_demand/outsourcing_likelihood/process_capability_fit/scale_and_repeatability/contactability）"
+        },
+        "grade": {
+          "store": "leads.jsonl",
+          "note": "A/B/C/D（optimized_advice 分档：80/65/50）"
+        },
+        "decision": {
+          "store": "leads.jsonl",
+          "note": "prioritize/qualify/nurture/needs_manual_review/low_priority/exclude"
+        },
+        "competitor_flag": {
+          "store": "leads.jsonl",
+          "note": "bool"
+        },
+        "competitor_reason": {
+          "store": "leads.jsonl",
+          "note": "引用官网原文表述"
+        },
+        "pages_checked": {
+          "store": "leads.jsonl",
+          "note": "已读页面类型数组（about/products/applications/manufacturing/supplier/contact/careers）"
+        },
+        "pages_unreachable": {
+          "store": "leads.jsonl",
+          "note": "打不开的页面类型数组"
+        },
+        "component_opportunities": {
+          "store": "leads.jsonl",
+          "note": "[{component_name, fit_level}]"
+        },
+        "custom_part_demand_evidence": {
+          "store": "leads.jsonl",
+          "note": "零件需求证据一句话"
+        },
+        "outsourcing_signal": {
+          "store": "leads.jsonl",
+          "note": "外购信号一句话"
+        },
+        "capability_gap": {
+          "store": "leads.jsonl",
+          "note": "能力缺口数组"
+        },
+        "hook_source_url": {
+          "store": "leads.jsonl",
+          "note": "切入点依据页面链接"
+        },
+        "email_brief": {
+          "store": "leads.jsonl",
+          "note": "{their_product, part_hypothesis, buying_context, yongsheng_proof, hook, hook_source_url}"
+        },
+        "rationale": {
+          "store": "leads.jsonl",
+          "note": "评分依据一句话"
+        },
+        "lead_source_url": {
+          "store": "leads.jsonl",
+          "note": "首见链接（必填）"
+        },
+        "batch_no": {
+          "store": "leads.jsonl",
+          "note": "采集批次"
+        },
+        "campaign_tags": {
+          "store": "leads.jsonl",
+          "note": "标签数组"
+        }
+      }
+    },
+    "contacts": {
+      "columns": 16,
+      "map": {
+        "contact_id": {
+          "v3": "contacts.jsonl.contact_id",
+          "mode": "direct",
+          "note": "LEAD-…-C1"
+        },
+        "lead_id": {
+          "v3": "lead_id",
+          "mode": "direct",
+          "note": "外键"
+        },
+        "campaign_id": {
+          "v3": "campaign_id",
+          "mode": "direct",
+          "note": "冗余便于按计划统计"
+        },
+        "name": {
+          "v3": "full_name",
+          "mode": "rename",
+          "note": "模板列 name → v3 full_name；导出时写回 name"
+        },
+        "title": {
+          "v3": "job_title",
+          "mode": "rename",
+          "note": "模板列 title → v3 job_title"
+        },
+        "decision_role": {
+          "v3": "decision_role",
+          "mode": "direct",
+          "note": "五级优先级：决策人>采购/供应链>技术/工程>产品>运营/商务>客服(兜底)"
+        },
+        "email": {
+          "v3": "email",
+          "mode": "direct",
+          "note": ""
+        },
+        "email_format": {
+          "v3": "email_format",
+          "mode": "direct",
+          "note": ""
+        },
+        "email_status": {
+          "v3": "email_status",
+          "mode": "mapped",
+          "note": "模板四值(未验证/已验证/退信/失效) ↔ v3 六级置信：published_*→已验证；third_party_listed→已验证(注明来源)；pattern_inferred/unverified→未验证；退信/失效→invalid"
+        },
+        "email_source": {
+          "v3": "email_source",
+          "mode": "direct",
+          "note": "说明性文字"
+        },
+        "linkedin": {
+          "v3": "linkedin_profile_url",
+          "mode": "rename",
+          "note": ""
+        },
+        "phone": {
+          "v3": "phone",
+          "mode": "direct",
+          "note": "E.164"
+        },
+        "whatsapp": {
+          "v3": "whatsapp",
+          "mode": "direct",
+          "note": "E.164 或 null"
+        },
+        "is_primary": {
+          "v3": "is_primary",
+          "mode": "mapped",
+          "note": "true/false ↔ 是/否"
+        },
+        "source_url": {
+          "v3": "contact_source_url",
+          "mode": "rename",
+          "note": "必填"
+        },
+        "notes": {
+          "v3": "notes",
+          "mode": "direct",
+          "note": ""
+        }
+      },
+      "v3_new_fields": {
+        "department": {
+          "store": "contacts.jsonl",
+          "note": "部门"
+        },
+        "buying_role": {
+          "store": "contacts.jsonl",
+          "note": "decision_maker/procurement/sourcing/technical_evaluator/engineering_influencer/general_contact/unknown"
+        },
+        "email_source_url": {
+          "store": "contacts.jsonl",
+          "note": "邮箱出处链接"
+        },
+        "outreach_eligible": {
+          "store": "contacts.jsonl",
+          "note": "是否可进入发送流程（仅前三级置信为 true）"
+        },
+        "checked_at": {
+          "store": "contacts.jsonl",
+          "note": "核查日期；邮箱置信有效期 90 天"
+        }
+      }
+    },
+    "campaigns": {
+      "columns": 14,
+      "map": {
+        "campaign_id": {
+          "v3": "campaigns.jsonl.campaign_id",
+          "mode": "direct",
+          "note": "CAM-{区域}-{品类}-{序号}"
+        },
+        "created_date": {
+          "v3": "created_date",
+          "mode": "direct",
+          "note": ""
+        },
+        "instruction_raw": {
+          "v3": "instruction_raw",
+          "mode": "direct",
+          "note": "用户原话"
+        },
+        "product_sold": {
+          "v3": "product_sold",
+          "mode": "direct",
+          "note": ""
+        },
+        "region_target": {
+          "v3": "region_target",
+          "mode": "direct",
+          "note": ""
+        },
+        "industry_l1": {
+          "v3": "industry_l1",
+          "mode": "direct",
+          "note": "IND-xxx"
+        },
+        "segment_l3": {
+          "v3": "scenario_code",
+          "mode": "direct",
+          "note": "APP-xxx（场景码）"
+        },
+        "app_code": {
+          "v3": "app_code",
+          "mode": "direct",
+          "note": "= scenario_code"
+        },
+        "keyword_source": {
+          "v3": "keyword_source",
+          "mode": "direct",
+          "note": "场景码 + 扩充说明"
+        },
+        "status": {
+          "v3": "status",
+          "mode": "direct",
+          "note": "待确认/进行中/已完成/暂停/复盘完成"
+        },
+        "target_count": {
+          "v3": "target_count",
+          "mode": "direct",
+          "note": ""
+        },
+        "achieved_count": {
+          "v3": "achieved_count",
+          "mode": "derived",
+          "note": "由 leads 统计：已评估-入围及以上数量"
+        },
+        "replied_count": {
+          "v3": "replied_count",
+          "mode": "derived",
+          "note": "由 leads 统计：已回复及以上数量"
+        },
+        "notes": {
+          "v3": "notes",
+          "mode": "direct",
+          "note": "计划级结论"
+        }
+      },
+      "v3_new_fields": {
+        "market_path": {
+          "store": "campaigns.jsonl",
+          "note": "Alibaba 式路径"
+        },
+        "search_language": {
+          "store": "campaigns.jsonl",
+          "note": "主搜索语言"
+        },
+        "cert_gate": {
+          "store": "campaigns.jsonl",
+          "note": "认证门槛"
+        },
+        "fit_tier": {
+          "store": "campaigns.jsonl",
+          "note": "场景适配档 S/A/B/C/D"
+        },
+        "matrix_self_check": {
+          "store": "campaigns.jsonl",
+          "note": "S1 自检时间（lint matrix ok 后由 crm add-campaign 自动写入；为空不得入库线索）"
+        },
+        "component_hypotheses": {
+          "store": "campaigns.jsonl",
+          "note": "零件机会假设 ≤5 条（fit_level/customization_reason）"
+        },
+        "keyword_matrix": {
+          "store": "campaigns.jsonl",
+          "note": "10 组关键词（class/query/negative/source/customer_type）"
+        },
+        "taxonomy_match": {
+          "store": "campaigns.jsonl",
+          "note": "场景定位结果对象"
+        },
+        "region_codes": {
+          "store": "campaigns.jsonl",
+          "note": "ISO2 列表"
+        }
+      }
+    }
+  },
+  "enum_maps": {
+    "dedup_status": {
+      "唯一": "unique",
+      "历史-重复": "historical_duplicate",
+      "本轮-重复": "round_duplicate"
+    },
+    "tier_from_grade": {
+      "A_ge85": "S",
+      "A_80_84": "A",
+      "B": "B",
+      "C_or_D": "C"
+    },
+    "email_status_xlsx_to_v3": {
+      "已验证": "published_official|published_business_contact|third_party_listed",
+      "未验证": "pattern_inferred|unverified",
+      "退信": "invalid",
+      "失效": "invalid"
+    },
+    "upstream_role_to_account_segment": "see knowledge/buyer_profiles.json template_role_to_segment"
+  },
+  "derived_columns_note": "模板《线索库》里的主联系人 4 列与商务结果 11 列（日期/金额）在 v3 中分别派生自 contacts.jsonl 与 activities.jsonl；导出时由 yslg.py 回填，Agent 不直接写这些列。"
+}

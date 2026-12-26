@@ -1,0 +1,214 @@
+{
+  "meta": {
+    "name": "buyer_profiles (Dimension D: 客户与采购)",
+    "version": "v3.0",
+    "note": "把『客户类型、角色、采购信号、同行特征』放在一处；评估与评分引用本文件，不再各写一份。"
+  },
+  "account_segments": {
+    "direct_buyer": {
+      "zh": "直接买家",
+      "priority": "高",
+      "includes": [
+        "产品 OEM",
+        "自有品牌制造商",
+        "设备制造商",
+        "DTC 硬件品牌"
+      ],
+      "template_upstream_role": [
+        "终端品牌方",
+        "OEM/ODM工厂",
+        "产品开发公司",
+        "模块集成商"
+      ],
+      "why": "自有产品、按图采购零部件，决策链短"
+    },
+    "potential_buyer": {
+      "zh": "潜在买家（需查准入）",
+      "priority": "中高",
+      "includes": [
+        "Tier 1 / Tier 2 供应商",
+        "Private Label 品牌",
+        "合同制造商"
+      ],
+      "template_upstream_role": [
+        "Tier1供应商",
+        "Tier2供应商",
+        "合同制造商"
+      ],
+      "why": "有零件需求，但可能要求 IATF/ISO 等认证或供应商审核，先查准入"
+    },
+    "channel_partner": {
+      "zh": "渠道商",
+      "priority": "中",
+      "includes": [
+        "专业分销商",
+        "进口商"
+      ],
+      "template_upstream_role": [
+        "分销商/贸易商"
+      ],
+      "why": "通常只转售成品；只有拥有自有品牌或私标计划时才值得投入"
+    },
+    "competitor": {
+      "zh": "同行（排除）",
+      "priority": "排除",
+      "includes": [
+        "CNC 加工服务商",
+        "纯机加工厂"
+      ],
+      "template_upstream_role": [
+        "纯机加工厂"
+      ],
+      "why": "主营是对外提供加工服务，不是客户"
+    },
+    "unknown": {
+      "zh": "信息不足",
+      "priority": "待核实",
+      "includes": [],
+      "template_upstream_role": [
+        "其他"
+      ],
+      "why": "信息不够不下结论"
+    }
+  },
+  "template_role_to_segment": {
+    "终端品牌方": "direct_buyer",
+    "模块集成商": "direct_buyer",
+    "OEM/ODM工厂": "direct_buyer",
+    "产品开发公司": "direct_buyer",
+    "Tier1供应商": "potential_buyer",
+    "Tier2供应商": "potential_buyer",
+    "合同制造商": "potential_buyer",
+    "分销商/贸易商": "channel_partner",
+    "纯机加工厂": "competitor",
+    "其他": "unknown"
+  },
+  "buying_roles": [
+    {
+      "priority": 1,
+      "role": "Founder / CEO / Owner",
+      "zh": "创始人/老板",
+      "when": "小公司（<50 人）通常亲自管采购",
+      "template_decision_role": "决策人(Founder/CEO)"
+    },
+    {
+      "priority": 2,
+      "role": "Head of Operations / Supply Chain / Manufacturing",
+      "zh": "运营/供应链/生产负责人",
+      "when": "中型公司",
+      "template_decision_role": "采购/供应链"
+    },
+    {
+      "priority": 3,
+      "role": "Purchasing / Sourcing Manager / Buyer",
+      "zh": "采购/寻源经理",
+      "when": "有正式采购职能",
+      "template_decision_role": "采购/供应链"
+    },
+    {
+      "priority": 4,
+      "role": "Product Manager / Hardware Engineer / NPI Engineer",
+      "zh": "产品经理/硬件工程师",
+      "when": "硬件初创、产品驱动公司（技术评估与推荐人）",
+      "template_decision_role": "技术/工程"
+    },
+    {
+      "priority": 5,
+      "role": "info@ / sales@ / contact form",
+      "zh": "通用邮箱兜底",
+      "when": "找不到具名联系人",
+      "template_decision_role": "客服(兜底)",
+      "note": "回复率低，邮件末尾加一句请转采购/工程负责人"
+    }
+  ],
+  "template_decision_role_values": [
+    "决策人(Founder/CEO)",
+    "采购/供应链",
+    "技术/工程",
+    "产品",
+    "运营/商务",
+    "客服(兜底)",
+    "其他"
+  ],
+  "procurement_signals": [
+    {
+      "signal": "Careers 在招 Sourcing / Procurement / Supply Chain / NPI / Hardware Engineer",
+      "strength": "强"
+    },
+    {
+      "signal": "官网有 Supplier / Vendor / Become a supplier 页面或供应商注册入口",
+      "strength": "强"
+    },
+    {
+      "signal": "众筹平台（Kickstarter/Indiegogo）量产在即、小批量试产",
+      "strength": "强"
+    },
+    {
+      "signal": "新品发布 / 新系列 / 新配色 / 换代（官网 News、展会）",
+      "strength": "中"
+    },
+    {
+      "signal": "产品线多、SKU 多、定制选项多（多孔距/多材质/多配色）",
+      "strength": "中"
+    },
+    {
+      "signal": "在售高价/旗舰款，外观或手感是卖点",
+      "strength": "中"
+    },
+    {
+      "signal": "有自有加工车间但只做部分工序/装配（可能外购其余零件）",
+      "strength": "中"
+    }
+  ],
+  "competitor_signals": {
+    "strong": [
+      "官网首屏/About 把『CNC machining service / precision machining / contract manufacturing / job shop』当主营",
+      "导航只有 Capabilities / Services / Industries / Materials，没有具名产品系列",
+      "文案写 we machine parts for… / our machining services…，而不是 our products are used in…",
+      "报价/上传图纸入口（Send your drawing / Get a quote）作为主 CTA"
+    ],
+    "not_competitor": [
+      "有自用 CNC 设备但主营是卖产品（品牌厂自用产线不等于不外购其他零件）",
+      "公司名含 machining / precision 但产品页有具名产品与品牌"
+    ],
+    "suspected": [
+      "产品与加工服务并重、主次不清",
+      "既有自有品牌产品，又有对外加工业务"
+    ],
+    "rule": "不能只凭标题或一个关键词判同行；至少看 Products + About（+Services，如有）。确认同行一票否决；疑似同行标 competitor_flag=true + decision=needs_manual_review，不排除也不进 A/B 档。"
+  },
+  "cert_gates": {
+    "无强制认证": {
+      "level": "低",
+      "action": "正常开发"
+    },
+    "ISO9001": {
+      "level": "中",
+      "action": "可作为加分项；不得对外承诺未持有"
+    },
+    "ISO13485": {
+      "level": "高",
+      "action": "需用户确认后才投入；档位最高 B"
+    },
+    "IATF16949": {
+      "level": "高",
+      "action": "需用户确认后才投入；档位最高 B"
+    },
+    "AS9100": {
+      "level": "高",
+      "action": "需用户确认后才投入；档位最高 B"
+    },
+    "HAF601": {
+      "level": "高",
+      "action": "需用户确认后才投入；档位最高 B"
+    },
+    "ASME/PED": {
+      "level": "中高",
+      "action": "压力管道/容器类需评估；可改走非承压件或维修件"
+    },
+    "其他": {
+      "level": "待核实",
+      "action": "需用户确认"
+    }
+  }
+}

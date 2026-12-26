@@ -1,0 +1,45 @@
+{
+  "account_segment": "channel_partner",
+  "upstream_role": "分销商/贸易商",
+  "main_business": "UAE 汽配进出口多分支分销（2002 年创立，12 分支 100+ 员工）：Akmal OEM 件（重卡+日韩乘用）、Smartline（欧/美系）、自有品牌 Hiberyl、Supercare 文秘服务；在售品类首列 Engine & short block",
+  "employees": "100+（官网口径）",
+  "competitor_flag": false,
+  "competitor_reason": null,
+  "pages_checked": ["home", "products", "about", "contact"],
+  "pages_unreachable": ["linkedin_company_page"],
+  "score_components": {"manufacturing_demand": 20, "outsourcing_likelihood": 20, "process_capability_fit": 12, "scale_and_repeatability": 12, "contactability": 5},
+  "total_score": 69,
+  "fit_score": 69,
+  "grade": "B",
+  "tier": "B",
+  "decision": "qualify",
+  "recommended_status": "已评估-入围",
+  "component_opportunities": [
+    {"component_name": "engine block / short block（日韩乘用+重卡机型）", "fit_level": "high"},
+    {"component_name": "oil pan / front cover 等壳体件（Hiberyl 私标）", "fit_level": "medium"}
+  ],
+  "custom_part_demand_evidence": "官网 WHAT WE SUPPLY 首列 Engine & short block；自有品牌 Hiberyl 按严格技术规格开发并要求供应商审计+批次追溯，属私标按规格采购",
+  "outsourcing_signal": "明确外购信号：Hiberyl 自有品牌依赖供应商审计与批次追溯；parts 页称 directly sourced from renowned manufacturers；LinkedIn 公司帖在招 Spare Parts Procurement Manager",
+  "capability_gap": ["缸体铸造需外协（我方做机加工与全检），铸造伙伴产能待确认", "按车型 SKU 繁多，首单宜选高流转机型打样", "私标缸体的技术规格/图纸来源与质保条款待确认"],
+  "hook": "官网 WHAT WE SUPPLY 首列 Engine & short block，自有品牌 Hiberyl 带供应商审计与批次追溯；甬升 CNC 车铣+CMM 全检可按图承接日韩/重车缸体、油底壳类壳体件私标小中批订单。",
+  "hook_source_url": "https://www.akmalgroup.com/",
+  "email_brief": {
+    "their_product": "multi-branch UAE parts distribution with an Engine & short block category and own brand Hiberyl",
+    "part_hypothesis": "private-label engine blocks / oil pans for Japanese-Korean passenger and heavy commercial vehicles",
+    "buying_context": "own-brand lines run on supplier audits + batch traceability; LinkedIn shows a Spare Parts Procurement Manager hire; parts sourced directly from manufacturers",
+    "yongsheng_proof": "35+ CNC lathes and 8 machining centers (±0.005 mm positioning, max 800×600 mm), CMM 100% dimensional/geometric inspection, custom small-to-mid batches",
+    "hook": "your Hiberyl engine category needs spec-controlled casting-plus-machining suppliers - we machine and 100% inspect to your drawing in small-to-mid batches",
+    "hook_source_url": "https://www.akmalgroup.com/"
+  },
+  "rationale": "客户类型与场景完全对口（售后件分销商+私标品牌），外购与采购组织信号明确（招聘采购经理+供应商审计），规模与复购好；缸体铸造需外协、私标规格待确认故能力匹配 12；69 分 B 档入围，联系人阶段补采购口与规格确认。",
+  "iso_requirement": "无强制认证",
+  "evidence": [
+    {"claim": "2002 年创立，12 分支 100+ 专员；WHAT WE SUPPLY 首列 Engine & short block，另有悬挂/电气/冷却/传动/制动/滤清/车身内装", "source_url": "https://www.akmalgroup.com/", "source_type": "official_website", "confidence": "high", "page": "home"},
+    {"claim": "About：四个事业部（Akmal OEM 重卡+日韩乘用 / Smartline 欧/美系 / Hiberyl 自有品牌 / Supercare），核心品类含 Engine、Transmission 等，服务 workshops、fleets、traders、retail", "source_url": "https://www.akmalgroup.com/about-us", "source_type": "official_website", "confidence": "high", "page": "about"},
+    {"claim": "分销页：轻/重型车 genuine 件进出口商，「sourced directly from renowned manufacturers」，承接批发与零售", "source_url": "https://www.akmalgroup.com/akmal-spare-parts", "source_type": "official_website", "confidence": "high", "page": "products"},
+    {"claim": "Hiberyl 自有品牌：每条线按严格技术规格开发、供应商审计+批次追溯、按品类提供保修", "source_url": "https://www.akmalgroup.com/hiberyl-apparels", "source_type": "official_website", "confidence": "high", "page": "products"},
+    {"claim": "LinkedIn 公司帖招聘 Spare Parts Procurement Manager（仅用于公司定位，未采集个人信息）", "source_url": "https://www.linkedin.com/posts/akmal-auto-spare-parts-trading-llc_urgent-hiring-spare-parts-procurement-manager-activity-7539659575185108993-YAT2", "source_type": "linkedin", "confidence": "medium", "page": "supplier"},
+    {"claim": "联系 info@akmalgroup.com + WhatsApp + 客服电话，RFQ 三步流程（VIN/零件号询价），无具名商务联系人", "source_url": "https://www.akmalgroup.com/contact-us", "source_type": "official_website", "confidence": "high", "page": "contact"}
+  ],
+  "demand_evidence": "Engine & short block 为其官网在售品类；Hiberyl 私标按技术规格向制造商采购为按规格需求证据"
+}

@@ -1,0 +1,44 @@
+{
+  "account_segment": "channel_partner",
+  "upstream_role": "分销商/贸易商",
+  "main_business": "船用与工业发动机配件、船舶机械、电站设备库存与供应（MARINETECH SHIP SPARES LLC，2004 年起，ManB&W/Wartsila/Yanmar 等 2/4 冲程机型；RECON/NEW/REUSABLE/REBUILT 四类货源），另设 class 认证复装车间",
+  "employees": "未披露",
+  "competitor_flag": false,
+  "competitor_reason": null,
+  "pages_checked": ["home", "products", "manufacturing", "contact"],
+  "pages_unreachable": ["linkedin_company_page"],
+  "score_components": {"manufacturing_demand": 8, "outsourcing_likelihood": 13, "process_capability_fit": 5, "scale_and_repeatability": 9, "contactability": 5},
+  "total_score": 40,
+  "fit_score": 40,
+  "grade": "D",
+  "tier": "C",
+  "decision": "low_priority",
+  "recommended_status": "已评估-剔除",
+  "component_opportunities": [
+    {"component_name": "marine 4-stroke 中小缸径机型的罩壳/支架类车铣件", "fit_level": "low"},
+    {"component_name": "汽车发动机缸体（超出其船机产品线，仅备查）", "fit_level": "low"}
+  ],
+  "custom_part_demand_evidence": "NEW 件页明确向 Class-Approved Manufacturers、Subcontractors 与 Aftermarket replacement Manufacturers 采购，但品类为船机小件（bearing、piston ring、fuel injection、liner 等），非汽车缸体",
+  "outsourcing_signal": "明确外购信号：官网写明新件来自制造商/分包商/售后件制造商采购，且库存 5000+ 件持续补货",
+  "capability_gap": ["船机大件（crankshaft/cylinder block/engine frame）超我方 800×600 mm 加工行程", "产品线为船用/工业机型，与汽车缸体不重叠，需用户确认是否拓展船机小件"],
+  "hook": "NEW 件页写明向 class 认证制造商与售后件厂采购；若其 Wartsila 20/26、Yanmar 等中小缸径机型需要缸盖、罩壳类车铣件，甬升可按图打样到中批。",
+  "hook_source_url": "https://marinetechdubai.com/engine-parts-new/",
+  "email_brief": {
+    "their_product": "marine & industrial engine parts stock (5000+ items) for Wartsila, MAN B&W, Yanmar, Daihatsu, MaK lines, with class-approved reconditioning workshop",
+    "part_hypothesis": "machined covers / housings for small-bore 4-stroke marine models, supplied to class spec",
+    "buying_context": "buys NEW critical parts from class-approved manufacturers, subcontractors and established aftermarket makers; Dubai Maritime City warehouse + India workshop",
+    "yongsheng_proof": "35+ CNC lathes and 8 machining centers (±0.005 mm positioning, max 800×600 mm), CMM 100% inspection with full traceability",
+    "hook": "your NEW-parts sourcing page lists class-approved manufacturers as suppliers - small machined housings for Wartsila 20/26-class engines could be added to that list",
+    "hook_source_url": "https://marinetechdubai.com/engine-parts-new/"
+  },
+  "rationale": "有真实的新件采购渠道（外购信号 13）但品类是船机件；船机大铸件超我方行程且与本次汽车缸体产品不重叠，能力匹配仅 5；40 分 D 档剔除（若用户愿意拓展船机中小件可重评）。",
+  "iso_requirement": "无强制认证（其质量口径为船级社 Class 证书）",
+  "evidence": [
+    {"claim": "MARINETECH SHIP SPARES LLC（Dubai Maritime City），2004 年起做船用/工业发动机件、船舶机械、电站设备库存供应，依托印度集团 70+ 年经验", "source_url": "https://marinetechdubai.com/", "source_type": "official_website", "confidence": "high", "page": "home"},
+    {"claim": "NEW 件页写明「Critical engine parts from Reliable and Class-Approved Manufacturers, Subcontractors and Established Aftermarket replacement Manufacturers」，适配 Wartsila 20-46、ManB&W L23/30-L58/64、Yanmar、Daihatsu、MaK、Bergen", "source_url": "https://marinetechdubai.com/engine-parts-new/", "source_type": "official_website", "confidence": "high", "page": "products"},
+    {"claim": "Workshop 页：迪拜海事城与印度拆船厂附近设 class 认证车间，复装 cylinder cover、connecting rod、valve spindle 等大件，ASNT II 级 NDT", "source_url": "https://marinetechdubai.com/workshop/", "source_type": "official_website", "confidence": "high", "page": "manufacturing"},
+    {"claim": "RECON 大件目录含 Crankshaft、Engine Frame、Cylinder Block 等船机壳体/大件", "source_url": "https://marinetechdubai.com/", "source_type": "official_website", "confidence": "medium", "page": "products"},
+    {"claim": "联系 info@marinetechdubai.com（页面以 info(@) 形式防爬）+ +971 4 4291350，无具名商务联系人", "source_url": "https://marinetechdubai.com/contact-us/", "source_type": "official_website", "confidence": "high", "page": "contact"}
+  ],
+  "demand_evidence": "外购证据存在但错位：NEW 件采购清单为船机小件，与本次缸体产品不匹配"
+}
