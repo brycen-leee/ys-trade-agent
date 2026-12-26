@@ -1,19 +1,61 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://ysjxgs.cn/schemas/activity-v3.json",
-  "title": "Activity v3.0",
-  "description": "活动台账，一次动作一行（data/activities.jsonl）。v3 新增：把模板 xlsx 中分散的日期列（first_email_date、followup*_date、reply_date、quote_date…）统一记成事件，模板列由事件派生。",
+  "title": "Activity v3.1",
+  "description": "活动台账，一次动作一行（data/activities.jsonl）。activity_id 由工具在文件锁内分配全局唯一序号，禁止手工追加 JSONL。",
   "type": "object",
-  "required": ["activity_id", "lead_id", "activity_type", "activity_date", "summary"],
+  "required": [
+    "activity_id",
+    "lead_id",
+    "activity_type",
+    "activity_date",
+    "summary"
+  ],
   "properties": {
-    "activity_id": {"type": "string"},
-    "lead_id": {"type": "string"},
-    "campaign_id": {"type": "string"},
-    "activity_type": {"type": "string", "enum": ["search", "evaluate", "contact_found", "email_drafted", "email_approved", "email_sent", "followup_sent", "replied", "quoted", "status_changed", "note"]},
-    "activity_date": {"type": "string", "format": "date"},
-    "summary": {"type": "string", "description": "一句话"},
-    "related_id": {"type": "string", "description": "关联对象（contact_id / draft_id / quote_id）"},
-    "operator": {"type": "string", "description": "执行者：agent 名或 human:<name>"},
-    "payload": {"type": "object", "description": "该次动作的结构化数据（subject、lost_reason、quote_amount_usd 等）"}
+    "activity_id": {
+      "type": "string"
+    },
+    "lead_id": {
+      "type": "string"
+    },
+    "campaign_id": {
+      "type": "string"
+    },
+    "activity_type": {
+      "type": "string",
+      "enum": [
+        "search",
+        "evaluate",
+        "contact_found",
+        "email_drafted",
+        "email_approved",
+        "email_sent",
+        "followup_sent",
+        "replied",
+        "quoted",
+        "status_changed",
+        "note"
+      ]
+    },
+    "activity_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "summary": {
+      "type": "string",
+      "description": "一句话"
+    },
+    "related_id": {
+      "type": "string",
+      "description": "关联对象（contact_id / draft_id / quote_id）"
+    },
+    "operator": {
+      "type": "string",
+      "description": "执行者：agent 名或 human:<name>"
+    },
+    "payload": {
+      "type": "object",
+      "description": "该次动作的结构化数据（subject、lost_reason、quote_amount_usd 等）"
+    }
   }
 }

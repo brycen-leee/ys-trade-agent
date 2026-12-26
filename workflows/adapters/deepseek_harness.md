@@ -1,81 +1,99 @@
-# DeepSeek Harness 适配器
+# DeepSeek Harness 适配器（v3.1）
 
-> DeepSeek Harness 具备 Skill 目录发现/按需加载 + Workflow 编排脚本（可启动子 Agent）。本页给出与本包对接的最小结构：**共享同一份 `skills/`、`knowledge/`、`schemas/`、`tools/yslg.py`，只在执行层写一个 Workflow 脚本串阶段。**
+> 按用户要求与 `optimized_advice.md` 原则：**在 DeepSeek Harness 这类外部 Agent 环境提供优化的 Skill 技能包 + 数据契约 + 确定性工具**；Workflow 不假定与 WorkBuddy 共用同一引擎文件，而是共享技能正文、知识、Schema 与 `yslg.py`，执行层各自适配。
+> 本机未安装 DeepSeek Harness，所以 v3.1 **不再写一段充满未定义变量（如直接 `brief`、`lead_id`、隐式同步顺序执行 `crm status`）的不可跑伪代码**，而是提供：
+> 1. 可安装到 Harness Skill 目录的完整技能包（通过 `scripts/install.py`）；
+> 2. 一个**真实可运行、已在测试里用 mock 子代理回调端到端验证过的编排模块 `workflows/harness_workflow.py`**，Harness 侧只需把自己的子 Agent 调用与人工确认 UI 适配成两个回调函数传进去。
 
-## 一、安装
+## 一、安装技能包到 Harness
 
 ```bash
-# 把 8 个技能目录放进 Harness 的 Skill 发现目录（按 Harness 版本配置的 skills 路径）
-cp -r "D:/CNC_Foreign_Trade/外贸获客Agent技能包_v3.0/skills/"* <harness_skills_dir>/
-# 知识/工具保持在包目录；用环境变量或绝对路径定位
-export YSLG_HOME="D:/CNC_Foreign_Trade/外贸获客Agent技能包_v3.0"
+# 把 8 个共享技能（含 lead-gen-orchestrator）复制到 Harness 的技能目录（自动备份同名目录）
+python "D:/CNC_Foreign_Trade/ys-trade-agent/scripts/install.py" \
+  --target custom \
+  --dest "<HARNESS_SKILLS_DIR>" \
+  --pack "D:/CNC_Foreign_Trade/ys-trade-agent" \
+  --mode copy
 ```
 
-## 二、Workflow 脚本骨架（伪代码，按 Harness 的 workflow API 命名替换）
+- 目标目录即 Harness 配置的 skills 发现目录，安装后结构为 `<HARNESS_SKILLS_DIR>/lead-gen-orchestrator/SKILL.md` 等 8 个目录（不含 `hermes/yongsheng-leadgen`）。
+- 脚本会把复制后的 `SKILL.md` 里的工具默认路径改成 `--pack` 的实际绝对路径，因此 Harness 里加载 `lead-gen-orchestrator` 后调 `tools/yslg.py` 会指向正确位置，数据与知识也在该包目录下。
+- 若希望数据目录与代码目录分离（例如多实例测试隔离），在 Harness 进程环境设置 `YSLG_HOME` 指向目标数据/知识目录即可（`YSLG_HOME` 下无 `knowledge/` 时工具自动回退读取脚本所在包的知识库，有 `schemas/` 时优先读取该目录 schemas）。
 
+## 二、Workflow 接入：用 `workflows/harness_workflow.py`
+
+文件位置：`<PACK>/workflows/harness_workflow.py`（纯标准库）。核心类 `LeadGenWorkflow` 负责：
+- 所有 `yslg.py` 调用通过 `subprocess.run` 传 JSON（UTF-8），并按业务需要把临时 JSON 写到 `data/work/<campaign_id>/`；
+- 串行执行所有 CRM 写命令，检查返回码与错误 JSON（出错抛 `ToolCommandError` 并带工具返回的错误详情，不盲目继续下一步）；
+- S1 自检建档 → S2 搜索批量入库并回填 `lead_id` → S3 分批评审并 `apply-evaluations` → S4 仅对 `已评估-入围` 找联系人 → S5 写信并 `submit-review`；
+- **确认点②、③硬停**由注入的 `confirm_fn(gate_name, payload)` 控制：回调返回明确的人工结果状态前，函数绝不推进到下一步，绝不会出现「注释写着 await_human 但代码直接跑 `crm status --to 已发送`」的问题。
+
+### 两个回调函数约定（Harness 集成时实现）
+
+1. `spawn_fn(skill_name: str, context: str, output_schema: dict) -> dict`
+   - 作用：启动一个名为 `skill_name` 的子 Agent（传入自包含 `context` 字符串与该技能应返回的 JSON Schema），等待子 Agent 完成后把其结构化 JSON 结果返回为 Python `dict`。
+   - `output_schema` 对象由 runner 直接从 `<PACK>/hermes/yongsheng-leadgen/references/handoff_schemas.json` 加载并传入（与 Hermes 共用同一份交接契约，无需维护两套字段）。
+   - 在 DeepSeek Harness 中，把这里替换为你 Harness SDK 的 workflow 子 Agent 调用（伪函数示意，按 Harness 实际 SDK 命名）：
+     ```python
+     import json, pathlib
+
+     def harness_spawn(skill_name, context, output_schema):
+         # 伪代码：换成 Harness 实际的子 Agent / task 执行 API
+         result = harness.tasks.run(
+             prompt=context,
+             skills=[skill_name],
+             output_schema=output_schema,
+             # 如需在 Harness 侧限制预算可在此设；返回后必须已是 JSON dict 或 JSON 字符串
+         )
+         return json.loads(result) if isinstance(result, str) else result
+     ```
+   - 子代理 context 中由 `LeadGenWorkflow` 自动写好「先读 `<PACK>/skills/<skill_name>/SKILL.md`、只返回 JSON、禁止直接写 CRM」指令。
+
+2. `confirm_fn(gate_name: str, payload: dict) -> str`
+   - `gate_name="②_email_review"`（`payload` 为 `crm submit-review` 返回的五段确认卡）：
+     - 用户确认文案**且已经在邮箱客户端手动发出** → 返回 `"approved_and_sent"`；
+     - 用户确认了文案但还没发/想稍后手动发 → 返回 `"approved_only"`（runner 执行 `approve-email` 后干净停在等待手动发送状态，绝不擅自标 `已发送`）；
+     - 用户要求修改 → 返回 `"changes_requested"`（runner 原样返回当前状态与草稿，留给下一轮改稿重审）；
+     - 用户放弃本条 → 返回 `"abort"`（不推进状态）。
+   - `gate_name="③_quote_decision"`（`payload` 包含 `lead_id` 与调用方传入的候选报价草稿）：
+     - 用户明确给出最终报价金额等要素 → 返回 `"approved"`（runner 再执行 `crm decide-quote` 落库并转 `报价中`）；
+     - 未拍板 → 返回 `"hold"`（保持 `已回复`）。
+
+### 调用示例（在 Harness 的 Python Workflow 环境中）
 ```python
-PACK = "D:/CNC_Foreign_Trade/外贸获客Agent技能包_v3.0"
-YSLG = f"{PACK}/tools/yslg.py"
+import sys
+sys.path.insert(0, "D:/CNC_Foreign_Trade/ys-trade-agent/workflows")
+from harness_workflow import LeadGenWorkflow
 
-def run(cmd):                      # 子 Agent 内用 bash 执行，返回压缩 JSON
-    return bash(f'python "{YSLG}" {cmd}')
+wf = LeadGenWorkflow(
+    pack_dir="D:/CNC_Foreign_Trade/ys-trade-agent",
+    spawn_fn=harness_spawn,
+    confirm_fn=harness_confirm,  # 由 Harness 人工审批节点（如 interrupt/await_human）实现
+)
 
-# ---- S1：一个子 Agent，只拿三槽位，返回 campaign_record + keyword_matrix
-s1 = spawn(agent="campaign-brief",
-           input={"product_sold": P, "region_target": R, "category_hint": H},
-           schema="schemas/campaign_brief.v3.schema.json",
-           budget_tokens=2500)
-# S1 自检门（无人工停顿）：矩阵不过 lint matrix 不建档、不搜索
-assert json.loads(run("lint matrix brief.json"))["ok"]
-run("crm add-campaign brief.json")          # 内置校验，自动写 matrix_self_check、status=进行中
-
-# ---- S2：每批 5 家；可按地区/关键词并行多个子 Agent
-for batch in chunks(run_keywords(s1["keyword_matrix"]), 5):
-    s2 = spawn(agent="lead-search", input={"keywords": batch, "region": R},
-               schema="lead_list", budget_tokens=3000)
-    # 子 Agent 内已执行 crm dedupe / crm add-lead
-
-# ---- S3：5 家一批评估；结果以 score 工具输出为准
-for batch in chunks(open_leads(status="待筛选"), 5):
-    s3 = spawn(agent="lead-evaluator", input={"leads": batch},
-               schema="eval_list", budget_tokens=2000)
-
-# ---- S4：仅 A/B 档
-s4 = spawn(agent="contact-finder", input={"leads": grade_ab()},
-           schema="schemas/contact.v3.schema.json", budget_tokens=1500)
-
-# ---- S5：只传 email_brief + 主联系人；返回前必须 lint email ok；body 默认无签名块
-s5 = spawn(agent="cold-email-writer",
-           input={"email_brief": brief, "contact": primary_contact},
-           budget_tokens=1000)
-assert s5["lint"]["ok"]
-card = json.loads(run(f'crm review-card {lead_id} draft.json'))   # 确认卡：官网/概况+S1–S4依据+联系人+草稿
-assert card["company"].get("website") and card["company"].get("overview")
-
-# ---- ⛔ 确认点②：向用户展示 card（五段式）→ 用户逐封审核并手动发送
-# ---- S6：状态推进由总控（确定性步骤）执行
-run(f'crm status {lead_id} --to 已发送')
+summary = wf.run_full_campaign(
+    product_sold="定制轮毂转接法兰",
+    region_target="Germany",
+    category_hint="wheel brand",
+    max_s2_batches=1,          # 先小批量跑 1 批（≤5 家候选）验证闭环，确认无误再放大
+)
+print(summary)
 ```
 
-## 三、硬约束在脚本层固化
+`run_full_campaign` 返回包含 `campaign_id`、各阶段入库数、`evaluated` 工具结果、走到确认点②的结果列表（每条含公司名、官网、`outcome`：`sent / approved_waiting_manual_send / changes_requested / aborted`）的紧凑汇总，不会把网页原文灌进主上下文。
 
-| 约束 | 写在哪 |
-|---|---|
-| 矩阵未过 `lint matrix` 不得搜索 | Workflow 在 S1 后 `assert lint matrix brief.json .ok`；`crm add-campaign` 拒绝未过矩阵，`crm add-lead` 拒绝 `matrix_self_check` 为空的计划 |
-| 子 Agent 只返回 schema 字段 | `spawn(..., schema=…)`；禁止把浏览器原文放进返回值 |
-| 打分/档位以 `score` 为准 | 子 Agent 返回里带 `score` 命令原始输出；总控不二次换算 |
-| 发信/报价需人工 | Workflow 在这两处 `pause/await_human`，不存在自动发送分支 |
-| 确认点②必须展示公司信息 | 先跑 `crm review-card <lead_id> draft.json`，断言 `company.website`/`company.overview` 非空并把 `company/scenario/evaluation/contact/draft` 给用户，禁止只贴正文 |
-| 签名默认留空 | S5 约束 `body` 不写签名块（用户邮箱客户端已设签名）；`lint email` 按正文计词 |
-| 每日跟进 | Workflow 触发器：只跑 `crm today` + 生成草稿，不推进 `已发送` |
+### 本地自检（无需 Harness）
+```bash
+python "D:/CNC_Foreign_Trade/ys-trade-agent/workflows/harness_workflow.py" --check-env --pack "D:/CNC_Foreign_Trade/ys-trade-agent"
+```
+`--check-env` 只跑只读的 `kb profile --section summary` 与 `crm review`，确认包路径、Python 与 `yslg.py` 可用。全流程逻辑的正确性在仓库 `tests/` 中通过 mock `spawn_fn` 与模拟人工回调覆盖测试。
 
-## 四、与 WorkBuddy / Hermes 的差异
+## 三、与 WorkBuddy / Hermes 的边界
 
 | 维度 | WorkBuddy | Hermes Agent | DeepSeek Harness |
 |---|---|---|---|
-| 技能安装 | `~/.workbuddy/skills/` | `$HERMES_HOME/skills/` | Harness skills 目录 |
-| 流程控制 | 总控技能 + 自动化 | 总控技能 + `delegate_task` + `cron` | Workflow 编排脚本 |
-| 状态与数据 | 同一份 `data/*.jsonl` 与 `tools/yslg.py` | 同左 | 同左 |
-| 可迁移资产 | `skills/` + `knowledge/` + `schemas/` + `tools/` | 同左 | 同左 |
-
-> 不要假定三个平台能直接执行同一个 workflow 文件；共享技能正文、知识、schema、工具，执行层各自适配。
+| 触发技能 | `lead-gen-orchestrator`（8 个共享技能之一） | `yongsheng-leadgen`（Hermes 专用总控 + 7 阶段技能） | `lead-gen-orchestrator`（8 个共享技能之一） |
+| 子代理执行 | 平台 `Agent` 工具（只返回 JSON） | `delegate_task(tasks=[...])`（只返回 JSON） | Harness 子 Agent API（注入 `spawn_fn`） |
+| CRM 写入 | 总控串行跑 `yslg.py crm` | 总控串行跑 `yslg.py crm` | `LeadGenWorkflow` 串行跑 `yslg.py crm` |
+| 确认点②③ | 对话硬停 + `submit-review/approve-email/decide-quote` 工具凭据 | 同左 | `confirm_fn` 人工节点 + 同一套工具凭据 |
+| 每日提醒 | `automation_update`（只读清单） | `cronjob_manage`（只读清单） | Harness 原生定时器调 `crm today`（只读清单） |

@@ -1,101 +1,69 @@
-# 模块地图：哪些做成 Skill，哪些不做（v3.0）
+# 模块地图与职责边界（v3.1）
 
-> 结论：**7 个过程型 Skill + 1 个总控编排 + 1 个确定性工具层 + 4 类知识资产 + 1 套数据契约**。
-> 判断标准：需要「判断/写作/沟通」的做成 Skill；需要「一致、可复算」的做成工具；会随经验变化的做成知识资产；跨阶段顺序/审批做成 Workflow。
+> 结论（保持 `optimized_advice.md` 架构不变）：**7 个过程型阶段 Skill + 1 个通用总控 Skill（WorkBuddy/通用）+ 1 个 Hermes 专用总控 Skill（`yongsheng-leadgen`）+ 1 个确定性标准库工具层 `yslg.py` + 四维知识资产 + JSON Schema 契约 + JSONL CRM**。
 
-## 一、分层总览
+## 一、分层图
 
 ```
-用户一句话（产品 / 地区 / 客户类型）
+用户一句话：我销售 {产品}，想开发 {地区} 的 {客户品类} 客户
+   │
+[Workflow / Orchestrator 层]
+   ├── WorkBuddy / 通用：lead-gen-orchestrator（平台 Agent 子代理只返回 JSON，主会话串行调 yslg.py 写 CRM）
+   ├── Hermes：hermes/yongsheng-leadgen（delegate_task(tasks=[...]) + output_schema；子代理不写 CRM；主会话 terminal 串行写 CRM；cronjob_manage 只读定时）
+   └── DeepSeek Harness：共享 8 个 skills/ + workflows/harness_workflow.py（注入平台 spawn_fn 与 confirm_fn）
         │
-        ▼
-[Workflow 层]  lead-gen-orchestrator（总控）──── 2 个硬停确认点 + S1 矩阵自检门
-        │  只调度、守门、控上下文；不亲自搜索/评分/写信
-        ├── S1 campaign-brief ──► S2 lead-search ──► S3 lead-evaluator
-        │                                               │
-        │                                               ▼
-        │                                          S4 contact-finder
-        │                                               │
-        │                                               ▼
-        │                                          S5 cold-email-writer
-        │                                               │
-        │                                               ▼
-        └────────────────────────────── S6/S7 crm-keeper ──► S8 taxonomy-curator（月度/按需）
+        ├── S1 campaign-brief ──► S2 lead-search ──► S3 lead-evaluator ──► S4 contact-finder
+        │                                                                  │
+        ▼                                                                  ▼
+   S8 taxonomy-curator（独立按需，提案-批准-工具合并） ◄── S6/S7 crm-keeper ◄── S5 cold-email-writer（确认点②硬停）
         │
-        ▼
-[Tool 层] tools/yslg.py（kb / score / crm / lint）— 纯标准库，输出即事实
-[Knowledge 层] knowledge/*.json(l) — 只检索不整读
-[Contract 层] schemas/*.v3.schema.json + template_fields.json + template_to_v3_mapping.json
+[Tool 层] tools/yslg.py（kb / score / crm / lint，纯标准库）
+        ├── 跨进程文件锁 + 原子替换 + 内置 JSON Schema 校验
+        ├── 批次数组事务、唯一 ID、幂等与防重复提交
+        └── 确认点②③凭据门禁、suppression、回复/退信分流、累计漏斗
+[Knowledge 层] knowledge/（四维知识 + 检索规则，只经 kb 命令按需读，不整表入上下文）
+[Contract 层] schemas/*.v3.schema.json + template_fields.json + template_fields_flat.json + template_to_v3_mapping.json
 ```
 
-## 二、Skill 清单（8 个）
+## 二、8 个共享 Skill 职责表（`skills/`）
 
-| Skill | 角色 | 主要判断（LLM 做） | 必须调用的工具（LLM 不做） |
+| Skill | 定位 | LLM 负责（判断/写作/搜索判断） | 必须交给工具做（确定性/幂等） | 何时不自动跑 |
+|---|---|---|---|---|
+| `lead-gen-orchestrator` | 通用总控（非 Hermes 专用） | 解析三槽位、选 A–E 路径、派子代理并合并交接 JSON、五段展示确认卡、汇报 | 所有 `crm` 写命令串行执行 | 单纯问一句公司介绍/规则解释 |
+| `campaign-brief` | S1 机会与矩阵 | 零件机会四问、场景取舍、8–12 组词编排与排除词取舍 | `kb pack`、`lint terms`、`lint matrix`、`crm add-campaign` | 机会前两问低、场景 `tier=D` 未获用户坚持确认 |
+| `lead-search` | S2 发现与初筛 | 搜索、判平台店/独立品牌店/明显同行、抽 12 字段证据 | `crm dedupe`（预查）、`crm add-lead`（总控/直接模式） | 矩阵未自检建档；无搜索能力（停并要名单） |
+| `lead-evaluator` | S3 调研评分 | 七页取证、客户类型分类、同行三态（`not_competitor/suspected/competitor`）、五维子分、`email_brief` | `kb profile --section capabilities/proofs`、`score` 试算、`crm apply-evaluations`（写库算分） | 已评估且无需重评 |
+| `contact-finder` | S4 公开联系人 | 选角色优先级、官网/领英/名录定位人与邮箱、标 `email_status` | `crm add-contact`（算 `outreach_eligible`）、`crm update-contact`（切主/失效） | 非 A/B 入围（C/D/hold 档不自动进） |
+| `cold-email-writer` | S5 开发信 | ≤100 词个性化首封、2 备选标题、+3/+7/+14 跟进、本地化 | `kb profile --section proofs`、`lint email`、`crm submit-review`（总控跑） | 缺 6 字段 brief、无来源 hook、邮箱不可发 |
+| `crm-keeper` | S6/S7 CRM 与复盘 | 判断该走哪条命令、向用户解释状态/错误、组织报价要素 | 所有 `crm` 命令（尤其 `status`、`log-reply`、`decide-quote`、`today`、`review`、`export-xlsx`） | 知识库修改（归 curator） |
+| `taxonomy-curator` | S8 知识维护（独立） | 从复盘证据归纳补丁提案与优先级 | `crm review`、`lint terms`、`kb propose-patches / approve-patches / apply-patches` | 每轮获客自动跑（明确禁止） |
+
+## 三、为什么 LLM 与子代理都不能替代工具层
+
+- **子代理直接写 JSONL 在并发下不可靠**：`_write_jsonl` 全量覆盖写若多进程并发会丢更新。v3.1 工具虽加了跨进程文件锁与原子替换，仍规定**子代理只做读与推理、主会话串行写**，从架构使用方式上消除竞态，并保证返回 schema 简洁（S2 子代理不用管 `lead_id`，S3 子代理不用猜 `grade/decision`）。
+- **门禁必须代码强制而不是提示词祈求**：`pattern_inferred` 的 `outreach_eligible`、确认点②的草稿哈希与 `approve-email` 凭据、确认点③的正数报价金额、`matrix_self_check` 对应的**真实存在** `campaign_id`，全部由 `yslg.py` 硬校验，不靠模型自觉。
+- **插件/外部包零依赖**：`yslg.py` 只用标准库（内置轻量 JSON Schema 子集校验器），Hermes 内置 Python 3.14 与 WorkBuddy Python 3.13 都能直接跑；只有导出 xlsx 需要 `openpyxl`。
+
+## 四、知识四维与多对多关系（对应 `optimized_advice.md` §三）
+
+| 维度 | 文件 | 内容 | 检索入口 |
 |---|---|---|---|
-| `lead-gen-orchestrator` | 总控 / Workflow 入口 | 解析槽位、调度阶段、守确认点②③与 S1 矩阵自检门、压缩汇报 | 不直接调；只转述子技能的工具结果 |
-| `campaign-brief` | S1 获客计划 | 产品→零件机会分析（四问）、场景选择、关键词矩阵编排、排除词取舍、矩阵自检把关 | `kb resolve`、`kb scenario`、`kb terms`、`lint terms`、`lint matrix`、`crm add-campaign` |
-| `lead-search` | S2 搜索采集 | 用浏览器执行搜索、判断哪家值得记录、抽取 10 字段、识别明显同行 | `crm dedupe`、`crm add-lead`、`lint terms` |
-| `lead-evaluator` | S3 调研评估 | 读七类页面取证、判客户类型、同行三态判断、给五维子分（或 unknown）、写 `hook`/`email_brief` | `kb profile`、`score`、`crm update-lead`、`crm status` |
-| `contact-finder` | S4 联系人 | 选目标角色、在官网/领英定位人名与邮箱、标五级置信 | `kb scenario --short`、`kb rules --set buyers`、`crm add-contact` |
-| `cold-email-writer` | S5 开发信 | 写 ≤100 词个性化首封（签名默认留空）、2 个备选标题、+3/+7/+14 跟进、按语言本地化；用确认卡展示前 5 步信息 | `kb profile --section guardrails/contacts`、`lint email`、`crm review-card` |
-| `crm-keeper` | S6/S7 CRM 与跟进 | 选择正确命令、读懂 `crm today/review`、向用户解释异常 | `crm dedupe/add-*/update-lead/status/today/review/export-xlsx` |
-| `taxonomy-curator` | S8 知识维护（独立） | 从复盘里找证据、决定六类补丁、写补丁、批准后合并 | `crm review`、`kb scenario/terms`、`lint terms` |
+| A 市场分类 | `market_taxonomy.json` | 23 个 L1（如 `IND-AUTO` Vehicle Parts & Accessories）→ 67 个 L2（如 `AU-WHL` Wheels）→ 84 个 L3 `APP-*` 场景码 | `kb pack` / `kb resolve`（支持中文二字元包含与拉丁特征词匹配） |
+| B 零件目录 | `component_catalog.json` + 场景行 `parts_zh` | 场景 → 非标零件族（如 hub adapter/flange/housing）与几何形态；**零件跨行业多对多复用** | `kb pack` 或 `kb scenario --short` 直接返回 `parts` |
+| C 能力匹配 | `company_profile.json` + `capability_match.md` | 设备/材料/工艺/精度限定/批量/质控/`verified` 与 `user_confirmed` 来源标记 | `kb profile --section capabilities`（评分）、`--section proofs`（写信） |
+| D 客户与采购 | `buyer_profiles.json` | `account_segment` ↔ 模板 `upstream_role` 映射、采购角色优先级、采购信号、同行信号、认证门槛 | `kb rules --set buyers --compact` |
+| 搜索规则 | `search_rules.json` | `keyword_classes`（5 个拼词构件）与 `matrix_classes`（5 个执行组类型）分开定义、默认否定词（已去 `-shop/-store`）、禁用阳性同行词 | `kb rules --set search --compact`、`lint terms/matrix` |
 
-## 三、不做成 Skill 的部分（以及为什么）
+动态扩展原则不变：**不为凑数预建几千个静态类目**。84 个场景每次只检索 1–3 个；新场景先在 Campaign 里以 `new_draft` 运行（不污染正式库），跑出证据后由 `taxonomy-curator` 提 `add_scenario` 补丁经批准入库。
 
-| 模块 | 为什么不做成 Skill | 放在哪里 |
-|---|---|---|
-| 评分公式、档位边界、认证门槛规则 | 规则必须每次一致、可复算；LLM 心算会飘 | `tools/yslg.py score` + `skills/lead-evaluator/references/scoring_rubric.md`（解释用） |
-| 去重、ID 生成、状态迁移、跟进日期计算 | 确定性逻辑，错了会污染 CRM | `tools/yslg.py crm` |
-| 关键词禁用词校验、开发信红线校验 | 可枚举、必须硬拦 | `tools/yslg.py lint` |
-| 类目树 / 场景规则 / 零件目录 / 能力档案 | 数据不是过程；应可更新、可版本化 | `knowledge/`（只检索） |
-| 字段字典、模板映射、枚举 | 数据契约 | `schemas/` |
-| 跨平台流程编排 | 平台各异（WorkBuddy 任务 / Hermes delegate_task+cron / DeepSeek Workflow） | `workflows/lead_generation.md` + `workflows/adapters/` |
-| 搜索/浏览/发信 | 属于工具与账号权限，不是技能文本能替代的 | 平台浏览器工具；发信由用户手动 |
-
-## 四、知识资产（四维模型）
-
-| 维度 | 文件 | 内容 | 服务技能 |
-|---|---|---|---|
-| A 市场分类 | `market_taxonomy.json` | 23 L1 → 67 L2 → L3 场景码与别名 | campaign-brief |
-| B 零件目录 | `component_catalog.json` + `acquisition_index.jsonl` 的 `parts_zh/shapes` | 场景 → 零件形状/零件名 | campaign-brief、lead-evaluator |
-| C 能力匹配 | `company_profile.json` + `skills/lead-evaluator/references/capability_match.md` | 设备、精度（带限定）、材料、批量、检测、红线、待核实 | lead-evaluator、cold-email-writer |
-| D 客户与采购 | `buyer_profiles.json` | 客户类型→segment、模板角色→segment、采购角色优先级、采购信号、同行信号、认证门槛 | campaign-brief、lead-evaluator、contact-finder |
-| 规则 | `search_rules.json` | 五类关键词、默认否定词、禁用阳性词、术语卫生、来源类型、地区语言提示 | campaign-brief、lead-search（lint） |
-
-## 五、数据契约（`schemas/`）
-
-| 文件 | 用途 |
-|---|---|
-| `campaign_brief.v3.schema.json` | S1 → S2 的获客计划（含 `keyword_matrix`、`matrix_self_check`） |
-| `lead_record.v3.schema.json` | 线索全字段（48 列模板口径 + v3 新增） |
-| `contact.v3.schema.json` | 联系人 + 置信级别 + `outreach_eligible` |
-| `activity.v3.schema.json` | 活动流水（搜索/评估/写信/发送/回复/报价/状态变化） |
-| `template_fields.json` | 从用户 Excel 模板机械提取的 78 个字段、17 组选项、漏斗指标、状态流，以及 `recommended_v3_delta` |
-| `template_to_v3_mapping.json` | 模板 48/16/14 列 → v3 字段的逐列映射（direct/rename/derived/mapped）与枚举映射 |
-
-## 六、每个 Skill 的「什么时候用 / 什么时候不用」
-
-| Skill | 用 | 不用 |
-|---|---|---|
-| lead-gen-orchestrator | 每次用户提出获客/跟进/复盘 | 单纯问公司介绍、单点规则问题 |
-| campaign-brief | 新计划或增量搜索前 | 矩阵已自检建档（`matrix_self_check` 非空）且只是补搜 |
-| lead-search | S1 自检建档后（`matrix_self_check` 非空） | 矩阵未建档或未过 `lint matrix`（`crm add-lead` 会拒绝） |
-| lead-evaluator | 有待筛选线索 | 已评估且档位明确、只是补联系人 |
-| contact-finder | A/B 档线索 | C/D 档或已确认同行 |
-| cold-email-writer | 有 `email_brief` + 可用主联系人 | 邮箱 `outreach_eligible=false`（只留草稿） |
-| crm-keeper | 任何写入/查询进度/导出 | 知识维护 |
-| taxonomy-curator | 周复盘、月度升版、用户点名 | 每轮获客自动跑 |
-
-## 七、按平台的能力映射
+## 五、平台能力映射（v3.1 已按本机源码/环境核实）
 
 | 能力 | WorkBuddy | Hermes Agent | DeepSeek Harness |
 |---|---|---|---|
-| Skill 发现 | `~/.workbuddy/skills/<name>/SKILL.md` | `$HERMES_HOME/skills/leadgen/<name>/SKILL.md`（`skills_list` / `skill_view`，分类显示为 `leadgen`） | Skill 目录发现 + 按需加载 |
-| 流程控制 | 总控技能 + 任务/待办 | 总控技能 + `delegate_task`（子代理） | Workflow 编排脚本 |
-| 定时（每日跟进） | 自动化任务 | `cron` 工具 | 平台定时/Workflow 触发 |
-| 执行工具 | `Bash` 运行 `python tools/yslg.py` | `terminal` 工具运行同一命令 | 子 Agent bash |
-| 浏览器搜索 | 内置浏览器/浏览器技能 | 平台浏览器/搜索工具 | 平台浏览器工具 |
-| 发信 | 用户手动 | 用户手动 | 用户手动 |
-
-同一份技能正文 + `tools/` + `knowledge/` + `schemas/` 三平台共用；平台差异只在 `workflows/adapters/` 与 Hermes 专用总控技能（`hermes/yongsheng-leadgen/SKILL.md`）。
+| 技能安装路径 | `~/.workbuddy-ai/skills/` 或项目 `.workbuddy-ai/skills/`（v3.1 修正，旧 `.workbuddy` 本机未加载） | `<HERMES_HOME>/skills/leadgen/`（Hermes 总控 `yongsheng-leadgen` + 7 阶段技能，不装通用 orchestrator） | `scripts/install.py --target custom --dest <skills_dir>` |
+| 总控触发 | `lead-gen-orchestrator`（新开会话加载） | `yongsheng-leadgen`（已用临时 `HERMES_HOME` 实测 `hermes skills list` 显示 enabled） | `lead-gen-orchestrator` 或 `LeadGenWorkflow` |
+| 阶段子代理 | `Agent` 工具（general-purpose），prompt 给 `$PACK/skills/<阶段>/SKILL.md` 绝对路径 | `delegate_task` 的 **`tasks` 数组** + `output_schema`（后台异步返回、`subagent_id` 控制） | Harness 子 Agent API 包进 `spawn_fn` 回调 |
+| 搜索/正文工具 | `WebSearch`（count 6–8）+ `WebFetch`（定向短答 prompt），浏览器兜底 | `web_search`（limit 8）+ `web_extract`（`char_limit: 2000~2500`），`browser_exec` 兜底 | 平台浏览器/搜索工具（由 `spawn_fn` 子 Agent 使用） |
+| CRM 写 | 主会话 `Bash` 串行执行 `yslg.py crm` | 主会话 `terminal` 串行执行（完整绝对路径，不依赖 `$PACK` 环境变量跨调用保留） | `LeadGenWorkflow.tool()` 用 `subprocess` 直接以 UTF-8 stdin 串行调用 |
+| 人工确认②③ | 主对话五段确认卡硬停 + `submit-review / approve-email / decide-quote` 凭据 | 同左（主对话硬停结束本轮） | `confirm_fn`（Harness interrupt/await_human）+ 同一套工具凭据 |
+| 每日/每周定时 | `automation_update`（只读 `today/review` prompt） | **`cronjob_manage`**（不是 `cron`；`schedule="weekdays at 9am"`，创建时 Hermes 弹用户审批；新会话自主运行不能问人，所以只做只读清单） | Harness 定时触发器跑只读 `crm today / review` |

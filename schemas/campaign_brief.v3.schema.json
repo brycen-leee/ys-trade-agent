@@ -1,77 +1,304 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://ysjxgs.cn/schemas/campaign-brief-v3.json",
-  "title": "Campaign Brief v3.0",
-  "description": "Stage 1 输出契约。一份获客计划（campaign）的完整定义：输入三要素 + 零件机会假设 + 市场定位 + 关键词矩阵。camapigns.jsonl 中一行一条。",
+  "title": "Campaign Brief v3.1",
+  "description": "S1 输出与 campaigns.jsonl 存储契约。crm add-campaign 强制矩阵自检并写入 matrix_self_check/status=进行中。",
   "type": "object",
-  "required": ["campaign_id", "created_date", "instruction_raw", "product_sold", "region_target", "region_codes", "industry_l1", "scenario_code", "app_code", "market_path", "search_language", "cert_gate", "fit_tier", "target_count", "matrix_self_check", "status", "keyword_matrix"],
+  "required": [
+    "campaign_id",
+    "created_date",
+    "instruction_raw",
+    "product_sold",
+    "region_target",
+    "region_codes",
+    "industry_l1",
+    "scenario_code",
+    "app_code",
+    "market_path",
+    "search_language",
+    "cert_gate",
+    "fit_tier",
+    "target_count",
+    "matrix_self_check",
+    "status",
+    "keyword_matrix"
+  ],
   "properties": {
-    "campaign_id": {"type": "string", "pattern": "^CAM-[A-Z]{2,4}-[A-Z0-9]{2,6}-[0-9]{2}$", "description": "CAM-{区域缩写}-{品类缩写}-{两位序号}"},
-    "created_date": {"type": "string", "format": "date"},
-    "instruction_raw": {"type": "string", "description": "用户原始指令"},
-    "product_sold": {"type": "string"},
-    "region_target": {"type": "string", "description": "国家/州/城市；跨区用逗号分隔"},
-    "region_codes": {"type": "array", "items": {"type": "string"}, "description": "ISO2 列表，用于关键词地区词与统计"},
-    "industry_l1": {"type": "string", "pattern": "^IND-[A-Z0-9]+$"},
-    "scenario_code": {"type": "string", "pattern": "^APP-[A-Z0-9\\-]+$", "description": "acquisition_index 中的场景码"},
-    "app_code": {"type": "string", "description": "= scenario_code（模板《战役》表 H 列）"},
-    "l3_code": {"type": ["string", "null"], "description": "旧 l3_code（legacy 场景保留，兼容用）"},
-    "market_path": {"type": "string", "description": "Alibaba 式路径，如 Vehicle Parts & Accessories > Wheels, Hub Caps & Tire Hardware > 轮毂转接法兰与垫片"},
-    "search_language": {"type": "string", "description": "主搜索语言，如 English / English, Deutsch"},
-    "cert_gate": {"type": "string", "enum": ["无强制认证", "ISO9001", "ISO13485", "IATF16949", "AS9100", "HAF601", "ASME/PED", "其他", "待核实"]},
-    "fit_tier": {"type": "string", "enum": ["S", "A", "B", "C", "D"]},
-    "target_count": {"type": "integer", "minimum": 1, "maximum": 200},
-    "keyword_source": {"type": "string", "description": "关键词来源说明：scenario_code + 扩充组数（已自检）"},
-    "matrix_self_check": {"type": ["string", "null"], "format": "date-time", "description": "S1 自检通过时间（lint matrix ok 后由 crm add-campaign 自动写入）；为空不得入库线索"},
-    "status": {"type": "string", "enum": ["待确认", "进行中", "已完成", "暂停", "复盘完成"]},
+    "campaign_id": {
+      "type": "string",
+      "pattern": "^CAM-[A-Z]{2,4}-[A-Z0-9]{2,6}-[0-9]{2}$",
+      "description": "CAM-{区域缩写}-{品类缩写}-{两位序号}"
+    },
+    "created_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "instruction_raw": {
+      "type": "string",
+      "description": "用户原始指令"
+    },
+    "product_sold": {
+      "type": "string"
+    },
+    "region_target": {
+      "type": "string",
+      "description": "国家/州/城市；跨区用逗号分隔"
+    },
+    "region_codes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "ISO2 列表，用于关键词地区词与统计"
+    },
+    "industry_l1": {
+      "type": "string",
+      "pattern": "^IND-[A-Z0-9]+$"
+    },
+    "scenario_code": {
+      "type": "string",
+      "pattern": "^APP-[A-Z0-9\\-]+$",
+      "description": "acquisition_index 中的场景码"
+    },
+    "app_code": {
+      "type": "string",
+      "description": "= scenario_code（模板《战役》表 H 列）"
+    },
+    "l3_code": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "旧 l3_code（legacy 场景保留，兼容用）"
+    },
+    "market_path": {
+      "type": "string",
+      "description": "Alibaba 式路径，如 Vehicle Parts & Accessories > Wheels, Hub Caps & Tire Hardware > 轮毂转接法兰与垫片"
+    },
+    "search_language": {
+      "type": "string",
+      "description": "主搜索语言，如 English / English, Deutsch"
+    },
+    "cert_gate": {
+      "type": "string",
+      "enum": [
+        "无强制认证",
+        "ISO9001",
+        "ISO13485",
+        "IATF16949",
+        "AS9100",
+        "HAF601",
+        "ASME/PED",
+        "其他",
+        "待核实"
+      ]
+    },
+    "fit_tier": {
+      "type": "string",
+      "enum": [
+        "S",
+        "A",
+        "B",
+        "C",
+        "D"
+      ]
+    },
+    "target_count": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+    },
+    "keyword_source": {
+      "type": "string",
+      "description": "关键词来源说明：scenario_code + 扩充组数（已自检）"
+    },
+    "matrix_self_check": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time",
+      "description": "S1 自检通过时间（lint matrix ok 后由 crm add-campaign 自动写入）；为空不得入库线索"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "待确认",
+        "进行中",
+        "已完成",
+        "暂停",
+        "复盘完成"
+      ]
+    },
     "component_hypotheses": {
-      "type": "array", "maxItems": 5,
+      "type": "array",
+      "maxItems": 5,
       "description": "产品→非标零件机会假设，按 fit_level 降序；全部 low 则不建计划",
       "items": {
         "type": "object",
-        "required": ["component_name", "synonyms", "fit_level", "customization_reason"],
+        "required": [
+          "component_name",
+          "synonyms",
+          "fit_level",
+          "customization_reason"
+        ],
         "properties": {
-          "component_name": {"type": "string"},
-          "synonyms": {"type": "array", "items": {"type": "string"}, "minItems": 1},
-          "likely_materials": {"type": "array", "items": {"type": "string"}},
-          "likely_processes": {"type": "array", "items": {"type": "string"}},
-          "customization_reason": {"type": "string", "description": "为什么按图定制：来自产品结构/使用场景，不编造"},
-          "fit_level": {"type": "string", "enum": ["high", "medium", "low"]},
-          "evidence_or_assumption": {"type": "string", "description": "依据或假设（无依据写『假设，待验证』）"}
+          "component_name": {
+            "type": "string"
+          },
+          "synonyms": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1
+          },
+          "likely_materials": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "likely_processes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "customization_reason": {
+            "type": "string",
+            "description": "为什么按图定制：来自产品结构/使用场景，不编造"
+          },
+          "fit_level": {
+            "type": "string",
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ]
+          },
+          "evidence_or_assumption": {
+            "type": "string",
+            "description": "依据或假设（无依据写『假设，待验证』）"
+          }
         }
       }
     },
     "taxonomy_match": {
       "type": "object",
-      "required": ["scenario_code", "scenario_name", "l1", "l2"],
+      "required": [
+        "scenario_code",
+        "scenario_name",
+        "l1",
+        "l2"
+      ],
       "properties": {
-        "scenario_code": {"type": "string"},
-        "scenario_name": {"type": "string"},
-        "l1": {"type": "string"}, "l2": {"type": "string"},
-        "l2_en": {"type": "string"},
-        "customer_types": {"type": "array", "items": {"type": "string"}},
-        "buyer_titles": {"type": "array", "items": {"type": "string"}},
-        "cert_gate": {"type": "string"},
-        "fit_tier": {"type": "string"},
-        "origin": {"type": "string", "enum": ["user", "legacy", "new_draft"]}
-      }
-    },
-    "keyword_matrix": {
-      "type": "array", "minItems": 8, "maxItems": 12,
-      "items": {
-        "type": "object",
-        "required": ["no", "query", "negative", "source", "customer_type", "class"],
-        "properties": {
-          "no": {"type": "integer"},
-          "class": {"type": "string", "enum": ["base", "identity", "signal", "scene", "channel"]},
-          "query": {"type": "string", "description": "客户身份词+产品词+零件词+采购信号词(+地区)；阳性部分不得含同行词"},
-          "negative": {"type": "string", "description": "平台站+加工服务词"},
-          "source": {"type": "string", "enum": ["Google", "展会名录", "众筹平台", "行业目录", "LinkedIn", "App Store", "海关数据"]},
-          "customer_type": {"type": "string", "description": "对应具体客户类型，不能只写 manufacturer"},
-          "expected_yield": {"type": "string", "description": "预期能搜出多少家新公司（≥5 家）"}
+        "scenario_code": {
+          "type": "string"
+        },
+        "scenario_name": {
+          "type": "string"
+        },
+        "l1": {
+          "type": "string"
+        },
+        "l2": {
+          "type": "string"
+        },
+        "l2_en": {
+          "type": "string"
+        },
+        "customer_types": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "buyer_titles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "cert_gate": {
+          "type": "string"
+        },
+        "fit_tier": {
+          "type": "string"
+        },
+        "origin": {
+          "type": "string",
+          "enum": [
+            "user",
+            "legacy",
+            "new_draft",
+            "curated"
+          ]
         }
       }
     },
-    "notes": {"type": "string"}
+    "keyword_matrix": {
+      "type": "array",
+      "minItems": 8,
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "required": [
+          "no",
+          "query",
+          "negative",
+          "source",
+          "customer_type",
+          "class",
+          "expected_yield"
+        ],
+        "properties": {
+          "no": {
+            "type": "integer"
+          },
+          "class": {
+            "type": "string",
+            "enum": [
+              "base",
+              "identity",
+              "signal",
+              "scene",
+              "channel"
+            ]
+          },
+          "query": {
+            "type": "string",
+            "description": "客户身份词+产品词+零件词+采购信号词(+地区)；阳性部分不得含同行词"
+          },
+          "negative": {
+            "type": "string",
+            "description": "平台站+加工服务词"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "Google",
+              "展会名录",
+              "众筹平台",
+              "行业目录",
+              "LinkedIn",
+              "App Store",
+              "海关数据"
+            ]
+          },
+          "customer_type": {
+            "type": "string",
+            "description": "对应具体客户类型，不能只写 manufacturer"
+          },
+          "expected_yield": {
+            "type": "string",
+            "description": "预期能搜出多少家新公司（≥5 家）"
+          }
+        }
+      }
+    },
+    "notes": {
+      "type": "string"
+    }
   }
 }

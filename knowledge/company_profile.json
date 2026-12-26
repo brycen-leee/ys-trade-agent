@@ -1,15 +1,15 @@
 {
   "meta": {
     "name": "company_profile — 甬升机械能力与表述的唯一事实来源",
-    "version": "v3.0",
-    "updated": "2026-12-20",
+    "version": "v3.1",
+    "updated": "2026-12-26",
     "sources": {
       "official_website": [
         "https://www.ysjxgs.cn/",
         "https://www.ysjxgs.cn/about/6",
         "https://www.ysjxgs.cn/about/5"
       ],
-      "user_brief": "用户 2026-12-20 提供"
+      "user_brief": "用户 2026-12-26 明确确认：6 台走刀式自动车床、30–40 人团队与 10+ 技术人员、liyonggui/lizhanzheng 两邮箱与 +86 18262629995 / +86 13486687513 两电话、±0.005mm（对外仍按 advice 限定为设备定位精度口径）"
     },
     "policy": "每条事实带 source 与 verified。verified=false 的事实只能内部参考，不得作为已核实事实写进开发信；对外表述遵守 claim_guardrails。"
   },
@@ -54,10 +54,13 @@
       {
         "item": "automatic lathes",
         "value": "6",
-        "zh": "日系自动车床 6 台",
+        "zh": "走刀式自动车床 6 台（用户确认）",
         "source": "official_website",
         "verified": true,
-        "note": "表述冲突：官网首页写 Six through-feed lathes（走刀式），Company Profile 页写 Japanese-imported Swiss-type automatic lathes（走心式）；用户口述为走刀式自动车床。对外暂写 6 Japanese automatic lathes，待工厂确认后再写具体机型"
+        "note": "用户 2026-12-26 确认为走刀式自动车床，用于小型精密件高效生产；对外英文统一写 6 automatic lathes（不写易混的 Swiss-type），原官网表述冲突项关闭",
+        "type_zh": "走刀式",
+        "user_confirmed": true,
+        "confirmed_date": "2026-12-26"
       }
     ],
     "precision": [
@@ -175,13 +178,16 @@
       "value": "10+",
       "source": "official_website",
       "verified": true,
-      "note": "官网：Over 10 professional and technical personnel"
+      "note": "官网：Over 10 professional and technical personnel",
+      "user_confirmed": true
     },
     "total_employees": {
       "value": "30–40",
       "source": "user_brief",
       "verified": false,
-      "note": "官网未披露，内部参考，不在开发信引用"
+      "note": "用户两次确认 30–40 人；官网未披露，默认内部画像参考，对外写员工总数需用户本轮明确授权",
+      "user_confirmed": true,
+      "confirmed_date": "2026-12-26"
     }
   },
   "contacts": {
@@ -199,22 +205,51 @@
         "name": "Li Yonggui",
         "email": "liyonggui@ysjxgs.cn",
         "phone": "+86 182 6262 9995",
-        "source": "user_brief",
-        "note": "用户提供；官网未公开。可作为发件人签名，但对外默认联系方式优先用官网公开邮箱"
+        "tel_e164": "+8618262629995",
+        "source": "user_confirmed_2026-12-26",
+        "user_confirmed": true,
+        "note": "用户本轮明确提供的邮箱与手机号，可作发件/签名信息（与 CRM 默认 owner=liyonggui 一致）"
       },
       {
-        "name": "phone",
+        "name": "Li Zhanzheng",
+        "email": "lizhanzheng@ysjxgs.cn",
         "phone": "+86 134 8668 7513",
-        "source": "user_brief",
-        "note": "与官网电话一致"
+        "tel_e164": "+8613486687513",
+        "source": "official_website_and_user_confirmed_2026-12-26",
+        "user_confirmed": true,
+        "note": "官网公开联系方式，用户本轮再次确认"
       }
     ],
     "signature_sender": {
-      "name": "{sender_name}",
+      "name": "Li Yonggui",
       "title": "",
-      "email": "lizhanzheng@ysjxgs.cn",
-      "phone": "+86 134 8668 7513",
-      "note": "签名优先用官网公开邮箱/电话；如需用 liyonggui 签名由用户确认"
+      "email": "liyonggui@ysjxgs.cn",
+      "phone": "+86 182 6262 9995",
+      "website": "https://www.ysjxgs.cn/",
+      "company": "Ningbo Yongsheng Machinery Co., Ltd.",
+      "source": "user_confirmed_2026-12-26",
+      "note": "无花括号占位符的具体预设；仅用户明确要求写正文签名时使用，默认仍由邮箱客户端追加签名"
+    },
+    "signature_presets": {
+      "liyonggui": {
+        "name": "Li Yonggui",
+        "title": "",
+        "email": "liyonggui@ysjxgs.cn",
+        "phone": "+86 182 6262 9995",
+        "website": "https://www.ysjxgs.cn/",
+        "company": "Ningbo Yongsheng Machinery Co., Ltd.",
+        "source": "user_confirmed_2026-12-26",
+        "note": "无占位符的具体预设；仅用户明确要求写正文签名时使用，默认仍由邮箱客户端追加签名"
+      },
+      "lizhanzheng": {
+        "name": "Li Zhanzheng",
+        "title": "",
+        "email": "lizhanzheng@ysjxgs.cn",
+        "phone": "+86 134 8668 7513",
+        "website": "https://www.ysjxgs.cn/",
+        "company": "Ningbo Yongsheng Machinery Co., Ltd.",
+        "source": "official_website"
+      }
     }
   },
   "claim_guardrails": {
@@ -238,7 +273,7 @@
       },
       {
         "claim": "6 automatic lathes",
-        "say": "6 Japanese automatic lathes (model type to confirm)"
+        "say": "6 automatic lathes for small precision parts"
       },
       {
         "claim": "10+ technicians",
@@ -246,7 +281,7 @@
       }
     ],
     "safe_proof_points": [
-      "35+ CNC lathes + 8 CNC machining centers + 6 Japanese automatic lathes",
+      "6 automatic lathes for small precision parts",
       "machining centers ±0.005 mm positioning accuracy, workpieces up to 800×600 mm",
       "small turned parts from Ø1 mm, Ra 0.4",
       "100% dimensional & geometric tolerance inspection with CMM and projectors",
@@ -254,14 +289,10 @@
       "titanium / stainless steel / aluminum alloy machining",
       "since 2004, Ningbo, exporting to Europe / America / Japan / South Korea",
       "case experience: handheld beauty device aluminium housing; custom flanges & wheel components; microphone housings"
-    ]
+    ],
+    "precision_policy_note": "用户背景资料写尺寸精度 ±0.005mm；按 optimized_advice 防夸大要求，默认对外仍写设备定位精度 positioning accuracy 并注明零件公差按图纸确认，除非用户对具体图纸/批次明确授权。"
   },
   "open_verifications": [
-    {
-      "item": "6 台自动车床是走刀式还是走心式（Swiss-type）",
-      "why": "官网两处表述不一致，影响开发信专业度",
-      "action": "问工厂/老板确认后更新 capabilities.equipment[2].note"
-    },
     {
       "item": "认证情况",
       "why": "不少品牌买家首轮会问 ISO9001/IATF16949",

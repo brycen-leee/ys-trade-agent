@@ -19,10 +19,10 @@
 2. **看产品页**：有没有具名产品系列？只有 Capabilities / Services / Industries 没有产品的，多半是加工服务商。
 3. **看客户表述**：文案写 `we machine parts for…` / `send your drawing` 还是 `our wheels are used in…` / `our products…`？前者是服务商。
 
-结论三选一：
-- `competitor`：主营对外加工服务 → `competitor_flag=true`，`competitor_reason` 引官网原文，`decision=exclude`，不进联系人挖掘。
-- `not_competitor`：有自用设备但主营产品 → 正常评分。
-- `suspected`：产品与加工并重、主次不清 → `competitor_flag=true`，工具给 `needs_manual_review`，保留在复核清单，不进 A/B 档。
+结论三选一（v3.1 统一在 `competitor` 字段传三态字符串给 `score` / `apply-evaluations`，工具自动派生 `competitor_state` 与 `competitor_flag`）：
+- `competitor`：主营对外加工服务 → `competitor_reason` 写官网页面事实与链接；工具强制 `decision=exclude`（硬排除，`已评估-剔除`），不进联系人挖掘。
+- `not_competitor`：有自用设备但主营卖产品 → `competitor="not_competitor"`，正常评分（`competitor_flag=false`）。
+- `suspected`：产品与加工并重、主次不清 → `competitor="suspected"`（`competitor_flag=true`），工具给 `needs_manual_review` 留在 `待筛选` 复核清单，不进 A/B 档。
 
 ## 三、容易误判的情况
 

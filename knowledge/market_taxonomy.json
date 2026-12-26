@@ -1,1080 +1,1080 @@
 {
- "meta": {
-  "name": "market_taxonomy (Dimension A: 市场/产品分类)",
-  "version": "v3.0",
-  "model": "L1 市场 > L2 产品品类(Alibaba 式) > L3 场景/产品线；L3 直接挂 acquisition_index 的 code",
-  "counts": {
-   "L1": 23,
-   "L2": 67,
-   "L3": 84
-  },
-  "note": "只做按需检索；L3 的获客规则在 acquisition_index.jsonl，本文件只保留分类树与别名。"
- },
- "l1": [
-  {
-   "id": "IND-AUTO",
-   "zh": "汽车与新能源车",
-   "en": "Vehicle Parts & Accessories",
-   "aliases": [
-    "automotive",
-    "auto parts",
-    "vehicle parts",
-    "car parts",
-    "汽车",
-    "汽车配件",
-    "新能源车"
-   ]
-  },
-  {
-   "id": "IND-MOTO",
-   "zh": "摩托车与自行车",
-   "en": "Motorcycle & Bicycle Parts",
-   "aliases": [
-    "motorcycle",
-    "bike",
-    "bicycle",
-    "e-bike",
-    "摩托车",
-    "自行车"
-   ]
-  },
-  {
-   "id": "IND-AERO",
-   "zh": "航空航天与国防",
-   "en": "Aerospace & Defense",
-   "aliases": [
-    "aerospace",
-    "aviation",
-    "defense",
-    "航空",
-    "航天",
-    "军工"
-   ]
-  },
-  {
-   "id": "IND-RAIL",
-   "zh": "轨道交通",
-   "en": "Railway & Rolling Stock Parts",
-   "aliases": [
-    "railway",
-    "rail",
-    "rolling stock",
-    "轨道交通",
-    "铁路"
-   ]
-  },
-  {
-   "id": "IND-MAR",
-   "zh": "船舶与海洋工程",
-   "en": "Marine & Shipbuilding Parts",
-   "aliases": [
-    "marine",
-    "ship",
-    "shipbuilding",
-    "船舶",
-    "海工"
-   ]
-  },
-  {
-   "id": "IND-AUTO2",
-   "zh": "工业自动化设备",
-   "en": "Industrial Automation & Robotics",
-   "aliases": [
-    "automation",
-    "robotics",
-    "industrial robot",
-    "工业自动化",
-    "机器人"
-   ]
-  },
-  {
-   "id": "IND-MT",
-   "zh": "机床与精密加工",
-   "en": "Machine Tools & Machining Centers",
-   "aliases": [
-    "machine tool",
-    "cnc machine",
-    "machining center",
-    "机床",
-    "加工中心"
-   ]
-  },
-  {
-   "id": "IND-FLUI",
-   "zh": "流体动力与阀门",
-   "en": "Hydraulic & Pneumatic Equipment",
-   "aliases": [
-    "hydraulic",
-    "pneumatic",
-    "valve",
-    "fluid power",
-    "液压",
-    "气动",
-    "阀门"
-   ]
-  },
-  {
-   "id": "IND-PWR",
-   "zh": "传动与减速",
-   "en": "Power Transmission & Reducers",
-   "aliases": [
-    "gearbox",
-    "reducer",
-    "coupling",
-    "transmission",
-    "减速机",
-    "传动",
-    "联轴器"
-   ]
-  },
-  {
-   "id": "IND-MOLD",
-   "zh": "工装夹具与模具",
-   "en": "Molds, Fixtures & Tooling",
-   "aliases": [
-    "mold",
-    "mould",
-    "fixture",
-    "tooling",
-    "die",
-    "模具",
-    "夹具",
-    "工装"
-   ]
-  },
-  {
-   "id": "IND-GEN",
-   "zh": "通用机械与压缩机",
-   "en": "General Machinery & Compressors",
-   "aliases": [
-    "general machinery",
-    "compressor",
-    "fan",
-    "blowers",
-    "通用机械",
-    "压缩机",
-    "风机"
-   ]
-  },
-  {
-   "id": "IND-CM",
-   "zh": "工程机械与矿山",
-   "en": "Construction & Mining Machinery",
-   "aliases": [
-    "excavator",
-    "mining",
-    "construction equipment",
-    "metallurgy",
-    "工程机械",
-    "矿山",
-    "冶金"
-   ]
-  },
-  {
-   "id": "IND-LIFT",
-   "zh": "起重与物流装备",
-   "en": "Lifting & Logistics Equipment",
-   "aliases": [
-    "crane",
-    "hoisting",
-    "conveyor",
-    "logistics",
-    "起重",
-    "输送",
-    "物流"
-   ]
-  },
-  {
-   "id": "IND-ENRG",
-   "zh": "能源装备",
-   "en": "Energy Equipment",
-   "aliases": [
-    "energy",
-    "wind power",
-    "battery",
-    "turbine",
-    "nuclear",
-    "能源",
-    "风电",
-    "储能",
-    "锂电"
-   ]
-  },
-  {
-   "id": "IND-SEMI",
-   "zh": "半导体与显示面板",
-   "en": "Semiconductor & Display Equipment",
-   "aliases": [
-    "semiconductor",
-    "solar",
-    "photovoltaic",
-    "pv",
-    "半导体",
-    "光伏"
-   ]
-  },
-  {
-   "id": "IND-3C",
-   "zh": "消费电子与3C",
-   "en": "Consumer Electronics & Appliances",
-   "aliases": [
-    "consumer electronics",
-    "3c",
-    "beauty device",
-    "audio",
-    "microphone",
-    "home appliance",
-    "消费电子",
-    "美容仪",
-    "麦克风",
-    "家电"
-   ]
-  },
-  {
-   "id": "IND-MED",
-   "zh": "医疗器械与体外诊断",
-   "en": "Medical Devices & IVD",
-   "aliases": [
-    "medical",
-    "surgical",
-    "dental",
-    "ivd",
-    "医疗",
-    "医疗器械"
-   ]
-  },
-  {
-   "id": "IND-FB",
-   "zh": "食品饮料与制药机械",
-   "en": "Food, Beverage & Pharma Machinery",
-   "aliases": [
-    "food machinery",
-    "beverage",
-    "pharma",
-    "sanitary",
-    "食品机械",
-    "制药",
-    "灌装"
-   ]
-  },
-  {
-   "id": "IND-OPT",
-   "zh": "光学激光与仪器仪表",
-   "en": "Optical, Laser & Instruments",
-   "aliases": [
-    "laser",
-    "optical",
-    "instrument",
-    "metrology",
-    "激光",
-    "光学",
-    "仪器仪表"
-   ]
-  },
-  {
-   "id": "IND-CONS",
-   "zh": "建筑五金与基础设施",
-   "en": "Building Hardware & Infrastructure",
-   "aliases": [
-    "building",
-    "fastener",
-    "structural",
-    "建筑五金",
-    "紧固件"
-   ]
-  },
-  {
-   "id": "IND-AGRI",
-   "zh": "农林牧渔",
-   "en": "Agricultural Machinery & Parts",
-   "aliases": [
-    "agriculture",
-    "tractor",
-    "harvester",
-    "农机",
-    "农业"
-   ]
-  },
-  {
-   "id": "IND-LIGHT",
-   "zh": "纺织轻工",
-   "en": "Textile, Printing & Packaging Machinery",
-   "aliases": [
-    "textile",
-    "printing",
-    "packaging machinery",
-    "woodworking",
-    "纺织",
-    "印刷",
-    "包装机械",
-    "木工"
-   ]
-  },
-  {
-   "id": "IND-MOB",
-   "zh": "交通运输装备",
-   "en": "Transportation Equipment (generic)",
-   "aliases": [
-    "transportation",
-    "transport",
-    "交通运输"
-   ]
-  }
- ],
- "l2": [
-  {
-   "id": "FA-LINE",
-   "l1": "IND-AUTO2",
-   "zh": "自动化产线与模组",
-   "en": "Automation Line & Module",
-   "scenarios": [
-    "APP-AUTO-002",
-    "APP-AUTO-001"
-   ],
-   "top_tier": "A",
-   "scenario_count": 2
-  },
-  {
-   "id": "3C-BEAUTY",
-   "l1": "IND-3C",
-   "zh": "个护与美容仪器",
-   "en": "Personal Care & Beauty Devices",
-   "scenarios": [
-    "APP-BEAUTY-001"
-   ],
-   "top_tier": "S",
-   "scenario_count": 1
-  },
-  {
-   "id": "MC-FIX",
-   "l1": "IND-MT",
-   "zh": "机床附件与工装",
-   "en": "Machine Tool Accessory",
-   "scenarios": [
-    "APP-CNC-003"
-   ],
-   "top_tier": "S",
-   "scenario_count": 1
-  },
-  {
-   "id": "CO-STEL",
-   "l1": "IND-CONS",
-   "zh": "建筑钢结构与紧固件",
-   "en": "Building Steel & Fastener",
-   "scenarios": [
-    "APP-CONST-001"
-   ],
-   "top_tier": "S",
-   "scenario_count": 1
-  },
-  {
-   "id": "MD-DIE",
-   "l1": "IND-MOLD",
-   "zh": "冲压压铸模具",
-   "en": "Stamping & Die Cast Mold",
-   "scenarios": [
-    "APP-DIE-001"
-   ],
-   "top_tier": "S",
-   "scenario_count": 1
-  },
-  {
-   "id": "MD-FIX",
-   "l1": "IND-MOLD",
-   "zh": "工装夹具与检具",
-   "en": "Fixture & Gauge",
-   "scenarios": [
-    "APP-FIX-001"
-   ],
-   "top_tier": "S",
-   "scenario_count": 1
-  },
-  {
-   "id": "GM-GEN",
-   "l1": "IND-GEN",
-   "zh": "通用机械零部件",
-   "en": "General Mechanical Parts",
-   "scenarios": [
-    "APP-GEN-001",
-    "APP-GEN-002",
-    "APP-FLG-001"
-   ],
-   "top_tier": "A",
-   "scenario_count": 3
-  },
-  {
-   "id": "AU-WHL",
-   "l1": "IND-AUTO",
-   "zh": "轮毂与轮端件",
-   "en": "Wheels, Hub Caps & Tire Hardware",
-   "scenarios": [
-    "APP-HUB-002",
-    "APP-HUB-001"
-   ],
-   "top_tier": "A",
-   "scenario_count": 2
-  },
-  {
-   "id": "AU-AFT",
-   "l1": "IND-AUTO",
-   "zh": "汽车售后与改装件",
-   "en": "Auto Aftermarket & Tuning",
-   "scenarios": [
-    "APP-KNOB-001"
-   ],
-   "top_tier": "S",
-   "scenario_count": 1
-  },
-  {
-   "id": "3C-AUDIO",
-   "l1": "IND-3C",
-   "zh": "音频与麦克风",
-   "en": "Audio & Microphones",
-   "scenarios": [
-    "APP-MIC-001"
-   ],
-   "top_tier": "S",
-   "scenario_count": 1
-  },
-  {
-   "id": "MD-GUIDE",
-   "l1": "IND-MOLD",
-   "zh": "模具导柱导套",
-   "en": "Mold Guide Pin & Bushing",
-   "scenarios": [
-    "APP-MOLD-001"
-   ],
-   "top_tier": "S",
-   "scenario_count": 1
-  },
-  {
-   "id": "MD-INJ",
-   "l1": "IND-MOLD",
-   "zh": "注塑模具",
-   "en": "Injection Mold",
-   "scenarios": [
-    "APP-MOLD-002"
-   ],
-   "top_tier": "S",
-   "scenario_count": 1
-  },
-  {
-   "id": "3C-EQ",
-   "l1": "IND-3C",
-   "zh": "3C设备与检测",
-   "en": "3C Equipment & Testing",
-   "scenarios": [
-    "APP-3C-001",
-    "APP-3C-002"
-   ],
-   "top_tier": "A",
-   "scenario_count": 2
-  },
-  {
-   "id": "AU-ELEC",
-   "l1": "IND-AUTO",
-   "zh": "汽车电子与热管理",
-   "en": "Auto Electronics & Thermal Mgmt",
-   "scenarios": [
-    "APP-AEE-001"
-   ],
-   "top_tier": "A",
-   "scenario_count": 1
-  },
-  {
-   "id": "AG-AGRI",
-   "l1": "IND-AGRI",
-   "zh": "农机与农机部件",
-   "en": "Agricultural Machinery & Parts",
-   "scenarios": [
-    "APP-AGRI-001"
-   ],
-   "top_tier": "A",
-   "scenario_count": 1
-  },
-  {
-   "id": "MT-BIKE",
-   "l1": "IND-MOTO",
-   "zh": "自行车与运动器材",
-   "en": "Bicycle & Sports Equipment",
-   "scenarios": [
-    "APP-BIKE-001"
-   ],
-   "top_tier": "A",
-   "scenario_count": 1
-  },
-  {
-   "id": "3C-ENC",
-   "l1": "IND-3C",
-   "zh": "消费电子外壳与结构件",
-   "en": "Consumer Electronics Enclosures & Housings",
-   "scenarios": [
-    "APP-CASE-001"
-   ],
-   "top_tier": "A",
-   "scenario_count": 1
-  },
-  {
-   "id": "CH-PETR",
-   "l1": "IND-GEN",
-   "zh": "化工泵阀、管道与压力容器",
-   "en": "Chemical Pump, Valve, Piping & Pressure Vessel",
-   "scenarios": [
-    "APP-CHEM-001",
-    "APP-PIPE-001"
-   ],
-   "top_tier": "A",
-   "scenario_count": 2
-  },
-  {
-   "id": "MC-CNC",
-   "l1": "IND-MT",
-   "zh": "CNC机床与加工中心",
-   "en": "CNC Machine & Machining Ctr.",
-   "scenarios": [
-    "APP-CNC-001",
-    "APP-CNC-002"
-   ],
-   "top_tier": "A",
-   "scenario_count": 2
-  },
-  {
-   "id": "GM-COMP",
-   "l1": "IND-GEN",
-   "zh": "压缩机与风机",
-   "en": "Compressor & Fan",
-   "scenarios": [
-    "APP-COMP-001"
-   ],
-   "top_tier": "A",
-   "scenario_count": 1
-  },
-  {
-   "id": "FB-FILL",
-   "l1": "IND-FB",
-   "zh": "乳品与饮料灌装",
-   "en": "Dairy & Beverage Filling",
-   "scenarios": [
-    "APP-DAIRY-001"
-   ],
-   "top_tier": "A",
-   "scenario_count": 1
-  },
-  {
-   "id": "CE-EXCA",
-   "l1": "IND-CM",
-   "zh": "挖掘机与起重设备",
-   "en": "Excavator & Lifting",
-   "scenarios": [
-    "APP-ENGR-001"
-   ],
-   "top_tier": "A",
-   "scenario_count": 1
-  },
-  {
-   "id": "GM-FAN",
-   "l1": "IND-GEN",
-   "zh": "风机与通风设备",
-   "en": "Fan & Ventilation",
-   "scenarios": [
-    "APP-FAN-001"
-   ],
-   "top_tier": "A",
-   "scenario_count": 1
-  },
-  {
-   "id": "FB-FOOD",
-   "l1": "IND-FB",
-   "zh": "食品饮料机械",
-   "en": "Food & Beverage Machinery",
-   "scenarios": [
-    "APP-FP-001",
-    "APP-SAN-001"
-   ],
-   "top_tier": "A",
-   "scenario_count": 2
-  },
-  {
-   "id": "CE-LIFT",
-   "l1": "IND-LIFT",
-   "zh": "起重与提升设备",
-   "en": "Hoisting & Lifting",
-   "scenarios": [
-    "APP-HOIST-001"
-   ],
-   "top_tier": "A",
-   "scenario_count": 1
-  },
-  {
-   "id": "FP-HYD",
-   "l1": "IND-FLUI",
-   "zh": "液压系统与油缸",
-   "en": "Hydraulic System & Cylinder",
-   "scenarios": [
-    "APP-HYD-001"
-   ],
-   "top_tier": "A",
-   "scenario_count": 1
-  },
-  {
-   "id": "FP-SERV",
-   "l1": "IND-FLUI",
-   "zh": "液压控制阀与伺服",
-   "en": "Hydraulic Valve & Servo",
-   "scenarios": [
-    "APP-HYD-002"
-   ],
-   "top_tier": "A",
-   "scenario_count": 1
-  },
-  {
-   "id": "IN-LASER",
-   "l1": "IND-OPT",
-   "zh": "激光切割与焊接",
-   "en": "Laser Cutting & Welding",
-   "scenarios": [
-    "APP-LASER-001"
-   ],
-   "top_tier": "A",
-   "scenario_count": 1
-  },
-  {
-   "id": "CE-CVY",
-   "l1": "IND-LIFT",
-   "zh": "物流输送系统",
-   "en": "Logistics & Conveying",
-   "scenarios": [
-    "APP-LOG-001"
-   ],
-   "top_tier": "A",
-   "scenario_count": 1
-  },
-  {
-   "id": "CE-MINE",
-   "l1": "IND-CM",
-   "zh": "矿山与冶金设备",
-   "en": "Mining & Metallurgy",
-   "scenarios": [
-    "APP-MET-001"
-   ],
-   "top_tier": "A",
-   "scenario_count": 1
-  },
-  {
-   "id": "MT-MOTO",
-   "l1": "IND-MOTO",
-   "zh": "摩托车整车与发动机",
-   "en": "Motorcycle & Engine",
-   "scenarios": [
-    "APP-MOTO-001"
-   ],
-   "top_tier": "A",
-   "scenario_count": 1
-  },
-  {
-   "id": "EN-MOTOR",
-   "l1": "IND-ENRG",
-   "zh": "电机与驱动",
-   "en": "Motor & Drive",
-   "scenarios": [
-    "APP-MOTOR-001"
-   ],
-   "top_tier": "A",
-   "scenario_count": 1
-  },
-  {
-   "id": "EN-BATT",
-   "l1": "IND-ENRG",
-   "zh": "锂电池与储能系统",
-   "en": "Li-Battery & Energy Storage",
-   "scenarios": [
-    "APP-NEV2-001"
-   ],
-   "top_tier": "A",
-   "scenario_count": 1
-  },
-  {
-   "id": "FB-PHARM",
-   "l1": "IND-FB",
-   "zh": "制药与卫生级设备",
-   "en": "Pharma & Sanitary Equipment",
-   "scenarios": [
-    "APP-PHARMA-001"
-   ],
-   "top_tier": "A",
-   "scenario_count": 1
-  },
-  {
-   "id": "FB-PKG",
-   "l1": "IND-FB",
-   "zh": "食品包装与涂装",
-   "en": "Food Packaging & Coating",
-   "scenarios": [
-    "APP-PKG-001"
-   ],
-   "top_tier": "A",
-   "scenario_count": 1
-  },
-  {
-   "id": "LG-PKG",
-   "l1": "IND-LIGHT",
-   "zh": "包装机械",
-   "en": "Packaging Machinery",
-   "scenarios": [
-    "APP-PKG2-001"
-   ],
-   "top_tier": "A",
-   "scenario_count": 1
-  },
-  {
-   "id": "FP-PNEU",
-   "l1": "IND-FLUI",
-   "zh": "气动系统与气缸",
-   "en": "Pneumatic System & Cylinder",
-   "scenarios": [
-    "APP-PNEU-001",
-    "APP-PNEU-002"
-   ],
-   "top_tier": "A",
-   "scenario_count": 2
-  },
-  {
-   "id": "CE-PORT",
-   "l1": "IND-LIFT",
-   "zh": "港口机械与海工",
-   "en": "Port & Marine Machinery",
-   "scenarios": [
-    "APP-PORT-001"
-   ],
-   "top_tier": "A",
-   "scenario_count": 1
-  },
-  {
-   "id": "CE-PRESS",
-   "l1": "IND-CM",
-   "zh": "压力机与重型机床",
-   "en": "Press & Heavy Machine",
-   "scenarios": [
-    "APP-PRESS-001"
-   ],
-   "top_tier": "A",
-   "scenario_count": 1
-  },
-  {
-   "id": "FP-VALV",
-   "l1": "IND-FLUI",
-   "zh": "工业阀门与阀体",
-   "en": "Industrial Valve & Body",
-   "scenarios": [
-    "APP-PV-001",
-    "APP-PV-002"
-   ],
-   "top_tier": "A",
-   "scenario_count": 2
-  },
-  {
-   "id": "PT-RED",
-   "l1": "IND-PWR",
-   "zh": "齿轮减速机",
-   "en": "Gear Reducer",
-   "scenarios": [
-    "APP-RED-001"
-   ],
-   "top_tier": "A",
-   "scenario_count": 1
-  },
-  {
-   "id": "PT-CPL",
-   "l1": "IND-PWR",
-   "zh": "联轴器与胀紧套",
-   "en": "Coupling & Locking Assembly",
-   "scenarios": [
-    "APP-RED-003"
-   ],
-   "top_tier": "A",
-   "scenario_count": 1
-  },
-  {
-   "id": "LG-TEXT",
-   "l1": "IND-LIGHT",
-   "zh": "纺织机械",
-   "en": "Textile Machinery",
-   "scenarios": [
-    "APP-TEXT-001"
-   ],
-   "top_tier": "A",
-   "scenario_count": 1
-  },
-  {
-   "id": "3C-TEL",
-   "l1": "IND-3C",
-   "zh": "通信与数据中心",
-   "en": "Telecom & Data Center",
-   "scenarios": [
-    "APP-5G-001"
-   ],
-   "top_tier": "B",
-   "scenario_count": 1
-  },
-  {
-   "id": "AU-ENG",
-   "l1": "IND-AUTO",
-   "zh": "汽车发动机系统",
-   "en": "Auto Engine System",
-   "scenarios": [
-    "APP-AE-001",
-    "APP-AE-002",
-    "APP-AE-003"
-   ],
-   "top_tier": "B",
-   "scenario_count": 3
-  },
-  {
-   "id": "AU-CHS",
-   "l1": "IND-AUTO",
-   "zh": "汽车底盘与悬挂",
-   "en": "Auto Chassis & Suspension",
-   "scenarios": [
-    "APP-AS-001",
-    "APP-AS-002"
-   ],
-   "top_tier": "B",
-   "scenario_count": 2
-  },
-  {
-   "id": "AU-DRV",
-   "l1": "IND-AUTO",
-   "zh": "汽车传动系统",
-   "en": "Auto Drivetrain",
-   "scenarios": [
-    "APP-AT-001",
-    "APP-AT-002",
-    "APP-AT-003"
-   ],
-   "top_tier": "B",
-   "scenario_count": 3
-  },
-  {
-   "id": "MC-GRIND",
-   "l1": "IND-MT",
-   "zh": "精密磨床与齿轮机床",
-   "en": "Precision Grinder & Gear Cutter",
-   "scenarios": [
-    "APP-GRIND-001"
-   ],
-   "top_tier": "B",
-   "scenario_count": 1
-  },
-  {
-   "id": "3C-HOME",
-   "l1": "IND-3C",
-   "zh": "家电与电子制造",
-   "en": "Home Appliance Mfg",
-   "scenarios": [
-    "APP-HOME-001"
-   ],
-   "top_tier": "B",
-   "scenario_count": 1
-  },
-  {
-   "id": "FP-PIPE",
-   "l1": "IND-FLUI",
-   "zh": "流体管路与接头",
-   "en": "Fluid Piping & Fitting",
-   "scenarios": [
-    "APP-HYD-003"
-   ],
-   "top_tier": "B",
-   "scenario_count": 1
-  },
-  {
-   "id": "ME-EQ",
-   "l1": "IND-MED",
-   "zh": "医疗设备与精密器械",
-   "en": "Medical Equipment & Precision Device",
-   "scenarios": [
-    "APP-MEDI-001"
-   ],
-   "top_tier": "B",
-   "scenario_count": 1
-  },
-  {
-   "id": "AU-NEV",
-   "l1": "IND-AUTO",
-   "zh": "新能源汽车三电",
-   "en": "NEV 3-Electric (Battery/Motor/Electronic)",
-   "scenarios": [
-    "APP-NEV-001"
-   ],
-   "top_tier": "B",
-   "scenario_count": 1
-  },
-  {
-   "id": "IN-PREC",
-   "l1": "IND-OPT",
-   "zh": "精密仪器与三坐标",
-   "en": "Precision Instrument & CMM",
-   "scenarios": [
-    "APP-PREC-001"
-   ],
-   "top_tier": "B",
-   "scenario_count": 1
-  },
-  {
-   "id": "LG-PRINT",
-   "l1": "IND-LIGHT",
-   "zh": "印刷与造纸设备",
-   "en": "Printing & Paper Equipment",
-   "scenarios": [
-    "APP-PRINT-001"
-   ],
-   "top_tier": "B",
-   "scenario_count": 1
-  },
-  {
-   "id": "SE-PV",
-   "l1": "IND-SEMI",
-   "zh": "光伏设备",
-   "en": "Solar PV Equipment",
-   "scenarios": [
-    "APP-PV-001-B"
-   ],
-   "top_tier": "B",
-   "scenario_count": 1
-  },
-  {
-   "id": "TR-RAIL",
-   "l1": "IND-RAIL",
-   "zh": "铁路车辆与转向架",
-   "en": "Rail Vehicle & Bogie",
-   "scenarios": [
-    "APP-RAIL-001"
-   ],
-   "top_tier": "B",
-   "scenario_count": 1
-  },
-  {
-   "id": "PT-PREC",
-   "l1": "IND-PWR",
-   "zh": "精密减速器(谐波/RV)",
-   "en": "Precision Reducer (Harmonic/RV)",
-   "scenarios": [
-    "APP-RED-002"
-   ],
-   "top_tier": "B",
-   "scenario_count": 1
-  },
-  {
-   "id": "FA-ROBO",
-   "l1": "IND-AUTO2",
-   "zh": "工业机器人本体",
-   "en": "Industrial Robot",
-   "scenarios": [
-    "APP-ROBO-001",
-    "APP-ROBO-002"
-   ],
-   "top_tier": "B",
-   "scenario_count": 2
-  },
-  {
-   "id": "TR-MAR",
-   "l1": "IND-MAR",
-   "zh": "船舶推进与传动",
-   "en": "Marine Propulsion & Transmission",
-   "scenarios": [
-    "APP-SHIP-001"
-   ],
-   "top_tier": "B",
-   "scenario_count": 1
-  },
-  {
-   "id": "EN-WIND",
-   "l1": "IND-ENRG",
-   "zh": "风电主轴与齿轮箱",
-   "en": "Wind Main Shaft & Gearbox",
-   "scenarios": [
-    "APP-WIND-001"
-   ],
-   "top_tier": "B",
-   "scenario_count": 1
-  },
-  {
-   "id": "LG-WOOD",
-   "l1": "IND-LIGHT",
-   "zh": "木工与薄膜机械",
-   "en": "Woodworking & Film Machinery",
-   "scenarios": [
-    "APP-WOOD-001"
-   ],
-   "top_tier": "B",
-   "scenario_count": 1
-  },
-  {
-   "id": "AE-ENG",
-   "l1": "IND-AERO",
-   "zh": "航空发动机与零部件",
-   "en": "Aero Engine & Parts",
-   "scenarios": [
-    "APP-AERO-001"
-   ],
-   "top_tier": "D",
-   "scenario_count": 1
-  },
-  {
-   "id": "AE-HYD",
-   "l1": "IND-AERO",
-   "zh": "航空液压作动系统",
-   "en": "Aero Hydraulic & Actuation",
-   "scenarios": [
-    "APP-AERO-002",
-    "APP-AERO-004"
-   ],
-   "top_tier": "D",
-   "scenario_count": 2
-  },
-  {
-   "id": "AE-DEF",
-   "l1": "IND-AERO",
-   "zh": "航天与国防装备",
-   "en": "Space & Defense Equipment",
-   "scenarios": [
-    "APP-AERO-003"
-   ],
-   "top_tier": "D",
-   "scenario_count": 1
-  },
-  {
-   "id": "EN-NUC",
-   "l1": "IND-ENRG",
-   "zh": "核电与核岛装备",
-   "en": "Nuclear Power & Island Equip",
-   "scenarios": [
-    "APP-NUC-001"
-   ],
-   "top_tier": "D",
-   "scenario_count": 1
-  },
-  {
-   "id": "SE-SEMI",
-   "l1": "IND-SEMI",
-   "zh": "半导体设备",
-   "en": "Semiconductor Equipment",
-   "scenarios": [
-    "APP-SEMI-001"
-   ],
-   "top_tier": "D",
-   "scenario_count": 1
-  },
-  {
-   "id": "EN-TURB",
-   "l1": "IND-ENRG",
-   "zh": "燃气轮机与汽轮机",
-   "en": "Gas & Steam Turbine",
-   "scenarios": [
-    "APP-TURB-001"
-   ],
-   "top_tier": "D",
-   "scenario_count": 1
-  }
- ]
+  "meta": {
+    "name": "market_taxonomy (Dimension A: 市场/产品分类)",
+    "version": "v3.1",
+    "model": "L1 市场 > L2 产品品类(Alibaba 式) > L3 场景/产品线；L3 直接挂 acquisition_index 的 code",
+    "counts": {
+      "L1": 23,
+      "L2": 67,
+      "L3": 84
+    },
+    "note": "只做按需检索；L3 的获客规则在 acquisition_index.jsonl，本文件只保留分类树与别名。"
+  },
+  "l1": [
+    {
+      "id": "IND-AUTO",
+      "zh": "汽车与新能源车",
+      "en": "Vehicle Parts & Accessories",
+      "aliases": [
+        "automotive",
+        "auto parts",
+        "vehicle parts",
+        "car parts",
+        "汽车",
+        "汽车配件",
+        "新能源车"
+      ]
+    },
+    {
+      "id": "IND-MOTO",
+      "zh": "摩托车与自行车",
+      "en": "Motorcycle & Bicycle Parts",
+      "aliases": [
+        "motorcycle",
+        "bike",
+        "bicycle",
+        "e-bike",
+        "摩托车",
+        "自行车"
+      ]
+    },
+    {
+      "id": "IND-AERO",
+      "zh": "航空航天与国防",
+      "en": "Aerospace & Defense",
+      "aliases": [
+        "aerospace",
+        "aviation",
+        "defense",
+        "航空",
+        "航天",
+        "军工"
+      ]
+    },
+    {
+      "id": "IND-RAIL",
+      "zh": "轨道交通",
+      "en": "Railway & Rolling Stock Parts",
+      "aliases": [
+        "railway",
+        "rail",
+        "rolling stock",
+        "轨道交通",
+        "铁路"
+      ]
+    },
+    {
+      "id": "IND-MAR",
+      "zh": "船舶与海洋工程",
+      "en": "Marine & Shipbuilding Parts",
+      "aliases": [
+        "marine",
+        "ship",
+        "shipbuilding",
+        "船舶",
+        "海工"
+      ]
+    },
+    {
+      "id": "IND-AUTO2",
+      "zh": "工业自动化设备",
+      "en": "Industrial Automation & Robotics",
+      "aliases": [
+        "automation",
+        "robotics",
+        "industrial robot",
+        "工业自动化",
+        "机器人"
+      ]
+    },
+    {
+      "id": "IND-MT",
+      "zh": "机床与精密加工",
+      "en": "Machine Tools & Machining Centers",
+      "aliases": [
+        "machine tool",
+        "cnc machine",
+        "machining center",
+        "机床",
+        "加工中心"
+      ]
+    },
+    {
+      "id": "IND-FLUI",
+      "zh": "流体动力与阀门",
+      "en": "Hydraulic & Pneumatic Equipment",
+      "aliases": [
+        "hydraulic",
+        "pneumatic",
+        "valve",
+        "fluid power",
+        "液压",
+        "气动",
+        "阀门"
+      ]
+    },
+    {
+      "id": "IND-PWR",
+      "zh": "传动与减速",
+      "en": "Power Transmission & Reducers",
+      "aliases": [
+        "gearbox",
+        "reducer",
+        "coupling",
+        "transmission",
+        "减速机",
+        "传动",
+        "联轴器"
+      ]
+    },
+    {
+      "id": "IND-MOLD",
+      "zh": "工装夹具与模具",
+      "en": "Molds, Fixtures & Tooling",
+      "aliases": [
+        "mold",
+        "mould",
+        "fixture",
+        "tooling",
+        "die",
+        "模具",
+        "夹具",
+        "工装"
+      ]
+    },
+    {
+      "id": "IND-GEN",
+      "zh": "通用机械与压缩机",
+      "en": "General Machinery & Compressors",
+      "aliases": [
+        "general machinery",
+        "compressor",
+        "fan",
+        "blowers",
+        "通用机械",
+        "压缩机",
+        "风机"
+      ]
+    },
+    {
+      "id": "IND-CM",
+      "zh": "工程机械与矿山",
+      "en": "Construction & Mining Machinery",
+      "aliases": [
+        "excavator",
+        "mining",
+        "construction equipment",
+        "metallurgy",
+        "工程机械",
+        "矿山",
+        "冶金"
+      ]
+    },
+    {
+      "id": "IND-LIFT",
+      "zh": "起重与物流装备",
+      "en": "Lifting & Logistics Equipment",
+      "aliases": [
+        "crane",
+        "hoisting",
+        "conveyor",
+        "logistics",
+        "起重",
+        "输送",
+        "物流"
+      ]
+    },
+    {
+      "id": "IND-ENRG",
+      "zh": "能源装备",
+      "en": "Energy Equipment",
+      "aliases": [
+        "energy",
+        "wind power",
+        "battery",
+        "turbine",
+        "nuclear",
+        "能源",
+        "风电",
+        "储能",
+        "锂电"
+      ]
+    },
+    {
+      "id": "IND-SEMI",
+      "zh": "半导体与显示面板",
+      "en": "Semiconductor & Display Equipment",
+      "aliases": [
+        "semiconductor",
+        "solar",
+        "photovoltaic",
+        "pv",
+        "半导体",
+        "光伏"
+      ]
+    },
+    {
+      "id": "IND-3C",
+      "zh": "消费电子与3C",
+      "en": "Consumer Electronics & Appliances",
+      "aliases": [
+        "consumer electronics",
+        "3c",
+        "beauty device",
+        "audio",
+        "microphone",
+        "home appliance",
+        "消费电子",
+        "美容仪",
+        "麦克风",
+        "家电"
+      ]
+    },
+    {
+      "id": "IND-MED",
+      "zh": "医疗器械与体外诊断",
+      "en": "Medical Devices & IVD",
+      "aliases": [
+        "medical",
+        "surgical",
+        "dental",
+        "ivd",
+        "医疗",
+        "医疗器械"
+      ]
+    },
+    {
+      "id": "IND-FB",
+      "zh": "食品饮料与制药机械",
+      "en": "Food, Beverage & Pharma Machinery",
+      "aliases": [
+        "food machinery",
+        "beverage",
+        "pharma",
+        "sanitary",
+        "食品机械",
+        "制药",
+        "灌装"
+      ]
+    },
+    {
+      "id": "IND-OPT",
+      "zh": "光学激光与仪器仪表",
+      "en": "Optical, Laser & Instruments",
+      "aliases": [
+        "laser",
+        "optical",
+        "instrument",
+        "metrology",
+        "激光",
+        "光学",
+        "仪器仪表"
+      ]
+    },
+    {
+      "id": "IND-CONS",
+      "zh": "建筑五金与基础设施",
+      "en": "Building Hardware & Infrastructure",
+      "aliases": [
+        "building",
+        "fastener",
+        "structural",
+        "建筑五金",
+        "紧固件"
+      ]
+    },
+    {
+      "id": "IND-AGRI",
+      "zh": "农林牧渔",
+      "en": "Agricultural Machinery & Parts",
+      "aliases": [
+        "agriculture",
+        "tractor",
+        "harvester",
+        "农机",
+        "农业"
+      ]
+    },
+    {
+      "id": "IND-LIGHT",
+      "zh": "纺织轻工",
+      "en": "Textile, Printing & Packaging Machinery",
+      "aliases": [
+        "textile",
+        "printing",
+        "packaging machinery",
+        "woodworking",
+        "纺织",
+        "印刷",
+        "包装机械",
+        "木工"
+      ]
+    },
+    {
+      "id": "IND-MOB",
+      "zh": "交通运输装备",
+      "en": "Transportation Equipment (generic)",
+      "aliases": [
+        "transportation",
+        "transport",
+        "交通运输"
+      ]
+    }
+  ],
+  "l2": [
+    {
+      "id": "FA-LINE",
+      "l1": "IND-AUTO2",
+      "zh": "自动化产线与模组",
+      "en": "Automation Line & Module",
+      "scenarios": [
+        "APP-AUTO-002",
+        "APP-AUTO-001"
+      ],
+      "top_tier": "A",
+      "scenario_count": 2
+    },
+    {
+      "id": "3C-BEAUTY",
+      "l1": "IND-3C",
+      "zh": "个护与美容仪器",
+      "en": "Personal Care & Beauty Devices",
+      "scenarios": [
+        "APP-BEAUTY-001"
+      ],
+      "top_tier": "S",
+      "scenario_count": 1
+    },
+    {
+      "id": "MC-FIX",
+      "l1": "IND-MT",
+      "zh": "机床附件与工装",
+      "en": "Machine Tool Accessory",
+      "scenarios": [
+        "APP-CNC-003"
+      ],
+      "top_tier": "S",
+      "scenario_count": 1
+    },
+    {
+      "id": "CO-STEL",
+      "l1": "IND-CONS",
+      "zh": "建筑钢结构与紧固件",
+      "en": "Building Steel & Fastener",
+      "scenarios": [
+        "APP-CONST-001"
+      ],
+      "top_tier": "S",
+      "scenario_count": 1
+    },
+    {
+      "id": "MD-DIE",
+      "l1": "IND-MOLD",
+      "zh": "冲压压铸模具",
+      "en": "Stamping & Die Cast Mold",
+      "scenarios": [
+        "APP-DIE-001"
+      ],
+      "top_tier": "S",
+      "scenario_count": 1
+    },
+    {
+      "id": "MD-FIX",
+      "l1": "IND-MOLD",
+      "zh": "工装夹具与检具",
+      "en": "Fixture & Gauge",
+      "scenarios": [
+        "APP-FIX-001"
+      ],
+      "top_tier": "S",
+      "scenario_count": 1
+    },
+    {
+      "id": "GM-GEN",
+      "l1": "IND-GEN",
+      "zh": "通用机械零部件",
+      "en": "General Mechanical Parts",
+      "scenarios": [
+        "APP-GEN-001",
+        "APP-GEN-002",
+        "APP-FLG-001"
+      ],
+      "top_tier": "A",
+      "scenario_count": 3
+    },
+    {
+      "id": "AU-WHL",
+      "l1": "IND-AUTO",
+      "zh": "轮毂与轮端件",
+      "en": "Wheels, Hub Caps & Tire Hardware",
+      "scenarios": [
+        "APP-HUB-002",
+        "APP-HUB-001"
+      ],
+      "top_tier": "A",
+      "scenario_count": 2
+    },
+    {
+      "id": "AU-AFT",
+      "l1": "IND-AUTO",
+      "zh": "汽车售后与改装件",
+      "en": "Auto Aftermarket & Tuning",
+      "scenarios": [
+        "APP-KNOB-001"
+      ],
+      "top_tier": "S",
+      "scenario_count": 1
+    },
+    {
+      "id": "3C-AUDIO",
+      "l1": "IND-3C",
+      "zh": "音频与麦克风",
+      "en": "Audio & Microphones",
+      "scenarios": [
+        "APP-MIC-001"
+      ],
+      "top_tier": "S",
+      "scenario_count": 1
+    },
+    {
+      "id": "MD-GUIDE",
+      "l1": "IND-MOLD",
+      "zh": "模具导柱导套",
+      "en": "Mold Guide Pin & Bushing",
+      "scenarios": [
+        "APP-MOLD-001"
+      ],
+      "top_tier": "S",
+      "scenario_count": 1
+    },
+    {
+      "id": "MD-INJ",
+      "l1": "IND-MOLD",
+      "zh": "注塑模具",
+      "en": "Injection Mold",
+      "scenarios": [
+        "APP-MOLD-002"
+      ],
+      "top_tier": "S",
+      "scenario_count": 1
+    },
+    {
+      "id": "3C-EQ",
+      "l1": "IND-3C",
+      "zh": "3C设备与检测",
+      "en": "3C Equipment & Testing",
+      "scenarios": [
+        "APP-3C-001",
+        "APP-3C-002"
+      ],
+      "top_tier": "A",
+      "scenario_count": 2
+    },
+    {
+      "id": "AU-ELEC",
+      "l1": "IND-AUTO",
+      "zh": "汽车电子与热管理",
+      "en": "Auto Electronics & Thermal Mgmt",
+      "scenarios": [
+        "APP-AEE-001"
+      ],
+      "top_tier": "A",
+      "scenario_count": 1
+    },
+    {
+      "id": "AG-AGRI",
+      "l1": "IND-AGRI",
+      "zh": "农机与农机部件",
+      "en": "Agricultural Machinery & Parts",
+      "scenarios": [
+        "APP-AGRI-001"
+      ],
+      "top_tier": "A",
+      "scenario_count": 1
+    },
+    {
+      "id": "MT-BIKE",
+      "l1": "IND-MOTO",
+      "zh": "自行车与运动器材",
+      "en": "Bicycle & Sports Equipment",
+      "scenarios": [
+        "APP-BIKE-001"
+      ],
+      "top_tier": "A",
+      "scenario_count": 1
+    },
+    {
+      "id": "3C-ENC",
+      "l1": "IND-3C",
+      "zh": "消费电子外壳与结构件",
+      "en": "Consumer Electronics Enclosures & Housings",
+      "scenarios": [
+        "APP-CASE-001"
+      ],
+      "top_tier": "A",
+      "scenario_count": 1
+    },
+    {
+      "id": "CH-PETR",
+      "l1": "IND-GEN",
+      "zh": "化工泵阀、管道与压力容器",
+      "en": "Chemical Pump, Valve, Piping & Pressure Vessel",
+      "scenarios": [
+        "APP-CHEM-001",
+        "APP-PIPE-001"
+      ],
+      "top_tier": "A",
+      "scenario_count": 2
+    },
+    {
+      "id": "MC-CNC",
+      "l1": "IND-MT",
+      "zh": "CNC机床与加工中心",
+      "en": "CNC Machine & Machining Ctr.",
+      "scenarios": [
+        "APP-CNC-001",
+        "APP-CNC-002"
+      ],
+      "top_tier": "A",
+      "scenario_count": 2
+    },
+    {
+      "id": "GM-COMP",
+      "l1": "IND-GEN",
+      "zh": "压缩机与风机",
+      "en": "Compressor & Fan",
+      "scenarios": [
+        "APP-COMP-001"
+      ],
+      "top_tier": "A",
+      "scenario_count": 1
+    },
+    {
+      "id": "FB-FILL",
+      "l1": "IND-FB",
+      "zh": "乳品与饮料灌装",
+      "en": "Dairy & Beverage Filling",
+      "scenarios": [
+        "APP-DAIRY-001"
+      ],
+      "top_tier": "A",
+      "scenario_count": 1
+    },
+    {
+      "id": "CE-EXCA",
+      "l1": "IND-CM",
+      "zh": "挖掘机与起重设备",
+      "en": "Excavator & Lifting",
+      "scenarios": [
+        "APP-ENGR-001"
+      ],
+      "top_tier": "A",
+      "scenario_count": 1
+    },
+    {
+      "id": "GM-FAN",
+      "l1": "IND-GEN",
+      "zh": "风机与通风设备",
+      "en": "Fan & Ventilation",
+      "scenarios": [
+        "APP-FAN-001"
+      ],
+      "top_tier": "A",
+      "scenario_count": 1
+    },
+    {
+      "id": "FB-FOOD",
+      "l1": "IND-FB",
+      "zh": "食品饮料机械",
+      "en": "Food & Beverage Machinery",
+      "scenarios": [
+        "APP-FP-001",
+        "APP-SAN-001"
+      ],
+      "top_tier": "A",
+      "scenario_count": 2
+    },
+    {
+      "id": "CE-LIFT",
+      "l1": "IND-LIFT",
+      "zh": "起重与提升设备",
+      "en": "Hoisting & Lifting",
+      "scenarios": [
+        "APP-HOIST-001"
+      ],
+      "top_tier": "A",
+      "scenario_count": 1
+    },
+    {
+      "id": "FP-HYD",
+      "l1": "IND-FLUI",
+      "zh": "液压系统与油缸",
+      "en": "Hydraulic System & Cylinder",
+      "scenarios": [
+        "APP-HYD-001"
+      ],
+      "top_tier": "A",
+      "scenario_count": 1
+    },
+    {
+      "id": "FP-SERV",
+      "l1": "IND-FLUI",
+      "zh": "液压控制阀与伺服",
+      "en": "Hydraulic Valve & Servo",
+      "scenarios": [
+        "APP-HYD-002"
+      ],
+      "top_tier": "A",
+      "scenario_count": 1
+    },
+    {
+      "id": "IN-LASER",
+      "l1": "IND-OPT",
+      "zh": "激光切割与焊接",
+      "en": "Laser Cutting & Welding",
+      "scenarios": [
+        "APP-LASER-001"
+      ],
+      "top_tier": "A",
+      "scenario_count": 1
+    },
+    {
+      "id": "CE-CVY",
+      "l1": "IND-LIFT",
+      "zh": "物流输送系统",
+      "en": "Logistics & Conveying",
+      "scenarios": [
+        "APP-LOG-001"
+      ],
+      "top_tier": "A",
+      "scenario_count": 1
+    },
+    {
+      "id": "CE-MINE",
+      "l1": "IND-CM",
+      "zh": "矿山与冶金设备",
+      "en": "Mining & Metallurgy",
+      "scenarios": [
+        "APP-MET-001"
+      ],
+      "top_tier": "A",
+      "scenario_count": 1
+    },
+    {
+      "id": "MT-MOTO",
+      "l1": "IND-MOTO",
+      "zh": "摩托车整车与发动机",
+      "en": "Motorcycle & Engine",
+      "scenarios": [
+        "APP-MOTO-001"
+      ],
+      "top_tier": "A",
+      "scenario_count": 1
+    },
+    {
+      "id": "EN-MOTOR",
+      "l1": "IND-ENRG",
+      "zh": "电机与驱动",
+      "en": "Motor & Drive",
+      "scenarios": [
+        "APP-MOTOR-001"
+      ],
+      "top_tier": "A",
+      "scenario_count": 1
+    },
+    {
+      "id": "EN-BATT",
+      "l1": "IND-ENRG",
+      "zh": "锂电池与储能系统",
+      "en": "Li-Battery & Energy Storage",
+      "scenarios": [
+        "APP-NEV2-001"
+      ],
+      "top_tier": "A",
+      "scenario_count": 1
+    },
+    {
+      "id": "FB-PHARM",
+      "l1": "IND-FB",
+      "zh": "制药与卫生级设备",
+      "en": "Pharma & Sanitary Equipment",
+      "scenarios": [
+        "APP-PHARMA-001"
+      ],
+      "top_tier": "A",
+      "scenario_count": 1
+    },
+    {
+      "id": "FB-PKG",
+      "l1": "IND-FB",
+      "zh": "食品包装与涂装",
+      "en": "Food Packaging & Coating",
+      "scenarios": [
+        "APP-PKG-001"
+      ],
+      "top_tier": "A",
+      "scenario_count": 1
+    },
+    {
+      "id": "LG-PKG",
+      "l1": "IND-LIGHT",
+      "zh": "包装机械",
+      "en": "Packaging Machinery",
+      "scenarios": [
+        "APP-PKG2-001"
+      ],
+      "top_tier": "A",
+      "scenario_count": 1
+    },
+    {
+      "id": "FP-PNEU",
+      "l1": "IND-FLUI",
+      "zh": "气动系统与气缸",
+      "en": "Pneumatic System & Cylinder",
+      "scenarios": [
+        "APP-PNEU-001",
+        "APP-PNEU-002"
+      ],
+      "top_tier": "A",
+      "scenario_count": 2
+    },
+    {
+      "id": "CE-PORT",
+      "l1": "IND-LIFT",
+      "zh": "港口机械与海工",
+      "en": "Port & Marine Machinery",
+      "scenarios": [
+        "APP-PORT-001"
+      ],
+      "top_tier": "A",
+      "scenario_count": 1
+    },
+    {
+      "id": "CE-PRESS",
+      "l1": "IND-CM",
+      "zh": "压力机与重型机床",
+      "en": "Press & Heavy Machine",
+      "scenarios": [
+        "APP-PRESS-001"
+      ],
+      "top_tier": "A",
+      "scenario_count": 1
+    },
+    {
+      "id": "FP-VALV",
+      "l1": "IND-FLUI",
+      "zh": "工业阀门与阀体",
+      "en": "Industrial Valve & Body",
+      "scenarios": [
+        "APP-PV-001",
+        "APP-PV-002"
+      ],
+      "top_tier": "A",
+      "scenario_count": 2
+    },
+    {
+      "id": "PT-RED",
+      "l1": "IND-PWR",
+      "zh": "齿轮减速机",
+      "en": "Gear Reducer",
+      "scenarios": [
+        "APP-RED-001"
+      ],
+      "top_tier": "A",
+      "scenario_count": 1
+    },
+    {
+      "id": "PT-CPL",
+      "l1": "IND-PWR",
+      "zh": "联轴器与胀紧套",
+      "en": "Coupling & Locking Assembly",
+      "scenarios": [
+        "APP-RED-003"
+      ],
+      "top_tier": "A",
+      "scenario_count": 1
+    },
+    {
+      "id": "LG-TEXT",
+      "l1": "IND-LIGHT",
+      "zh": "纺织机械",
+      "en": "Textile Machinery",
+      "scenarios": [
+        "APP-TEXT-001"
+      ],
+      "top_tier": "A",
+      "scenario_count": 1
+    },
+    {
+      "id": "3C-TEL",
+      "l1": "IND-3C",
+      "zh": "通信与数据中心",
+      "en": "Telecom & Data Center",
+      "scenarios": [
+        "APP-5G-001"
+      ],
+      "top_tier": "B",
+      "scenario_count": 1
+    },
+    {
+      "id": "AU-ENG",
+      "l1": "IND-AUTO",
+      "zh": "汽车发动机系统",
+      "en": "Auto Engine System",
+      "scenarios": [
+        "APP-AE-001",
+        "APP-AE-002",
+        "APP-AE-003"
+      ],
+      "top_tier": "B",
+      "scenario_count": 3
+    },
+    {
+      "id": "AU-CHS",
+      "l1": "IND-AUTO",
+      "zh": "汽车底盘与悬挂",
+      "en": "Auto Chassis & Suspension",
+      "scenarios": [
+        "APP-AS-001",
+        "APP-AS-002"
+      ],
+      "top_tier": "B",
+      "scenario_count": 2
+    },
+    {
+      "id": "AU-DRV",
+      "l1": "IND-AUTO",
+      "zh": "汽车传动系统",
+      "en": "Auto Drivetrain",
+      "scenarios": [
+        "APP-AT-001",
+        "APP-AT-002",
+        "APP-AT-003"
+      ],
+      "top_tier": "B",
+      "scenario_count": 3
+    },
+    {
+      "id": "MC-GRIND",
+      "l1": "IND-MT",
+      "zh": "精密磨床与齿轮机床",
+      "en": "Precision Grinder & Gear Cutter",
+      "scenarios": [
+        "APP-GRIND-001"
+      ],
+      "top_tier": "B",
+      "scenario_count": 1
+    },
+    {
+      "id": "3C-HOME",
+      "l1": "IND-3C",
+      "zh": "家电与电子制造",
+      "en": "Home Appliance Mfg",
+      "scenarios": [
+        "APP-HOME-001"
+      ],
+      "top_tier": "B",
+      "scenario_count": 1
+    },
+    {
+      "id": "FP-PIPE",
+      "l1": "IND-FLUI",
+      "zh": "流体管路与接头",
+      "en": "Fluid Piping & Fitting",
+      "scenarios": [
+        "APP-HYD-003"
+      ],
+      "top_tier": "B",
+      "scenario_count": 1
+    },
+    {
+      "id": "ME-EQ",
+      "l1": "IND-MED",
+      "zh": "医疗设备与精密器械",
+      "en": "Medical Equipment & Precision Device",
+      "scenarios": [
+        "APP-MEDI-001"
+      ],
+      "top_tier": "B",
+      "scenario_count": 1
+    },
+    {
+      "id": "AU-NEV",
+      "l1": "IND-AUTO",
+      "zh": "新能源汽车三电",
+      "en": "NEV 3-Electric (Battery/Motor/Electronic)",
+      "scenarios": [
+        "APP-NEV-001"
+      ],
+      "top_tier": "B",
+      "scenario_count": 1
+    },
+    {
+      "id": "IN-PREC",
+      "l1": "IND-OPT",
+      "zh": "精密仪器与三坐标",
+      "en": "Precision Instrument & CMM",
+      "scenarios": [
+        "APP-PREC-001"
+      ],
+      "top_tier": "B",
+      "scenario_count": 1
+    },
+    {
+      "id": "LG-PRINT",
+      "l1": "IND-LIGHT",
+      "zh": "印刷与造纸设备",
+      "en": "Printing & Paper Equipment",
+      "scenarios": [
+        "APP-PRINT-001"
+      ],
+      "top_tier": "B",
+      "scenario_count": 1
+    },
+    {
+      "id": "SE-PV",
+      "l1": "IND-SEMI",
+      "zh": "光伏设备",
+      "en": "Solar PV Equipment",
+      "scenarios": [
+        "APP-PV-001-B"
+      ],
+      "top_tier": "B",
+      "scenario_count": 1
+    },
+    {
+      "id": "TR-RAIL",
+      "l1": "IND-RAIL",
+      "zh": "铁路车辆与转向架",
+      "en": "Rail Vehicle & Bogie",
+      "scenarios": [
+        "APP-RAIL-001"
+      ],
+      "top_tier": "B",
+      "scenario_count": 1
+    },
+    {
+      "id": "PT-PREC",
+      "l1": "IND-PWR",
+      "zh": "精密减速器(谐波/RV)",
+      "en": "Precision Reducer (Harmonic/RV)",
+      "scenarios": [
+        "APP-RED-002"
+      ],
+      "top_tier": "B",
+      "scenario_count": 1
+    },
+    {
+      "id": "FA-ROBO",
+      "l1": "IND-AUTO2",
+      "zh": "工业机器人本体",
+      "en": "Industrial Robot",
+      "scenarios": [
+        "APP-ROBO-001",
+        "APP-ROBO-002"
+      ],
+      "top_tier": "B",
+      "scenario_count": 2
+    },
+    {
+      "id": "TR-MAR",
+      "l1": "IND-MAR",
+      "zh": "船舶推进与传动",
+      "en": "Marine Propulsion & Transmission",
+      "scenarios": [
+        "APP-SHIP-001"
+      ],
+      "top_tier": "B",
+      "scenario_count": 1
+    },
+    {
+      "id": "EN-WIND",
+      "l1": "IND-ENRG",
+      "zh": "风电主轴与齿轮箱",
+      "en": "Wind Main Shaft & Gearbox",
+      "scenarios": [
+        "APP-WIND-001"
+      ],
+      "top_tier": "B",
+      "scenario_count": 1
+    },
+    {
+      "id": "LG-WOOD",
+      "l1": "IND-LIGHT",
+      "zh": "木工与薄膜机械",
+      "en": "Woodworking & Film Machinery",
+      "scenarios": [
+        "APP-WOOD-001"
+      ],
+      "top_tier": "B",
+      "scenario_count": 1
+    },
+    {
+      "id": "AE-ENG",
+      "l1": "IND-AERO",
+      "zh": "航空发动机与零部件",
+      "en": "Aero Engine & Parts",
+      "scenarios": [
+        "APP-AERO-001"
+      ],
+      "top_tier": "D",
+      "scenario_count": 1
+    },
+    {
+      "id": "AE-HYD",
+      "l1": "IND-AERO",
+      "zh": "航空液压作动系统",
+      "en": "Aero Hydraulic & Actuation",
+      "scenarios": [
+        "APP-AERO-002",
+        "APP-AERO-004"
+      ],
+      "top_tier": "D",
+      "scenario_count": 2
+    },
+    {
+      "id": "AE-DEF",
+      "l1": "IND-AERO",
+      "zh": "航天与国防装备",
+      "en": "Space & Defense Equipment",
+      "scenarios": [
+        "APP-AERO-003"
+      ],
+      "top_tier": "D",
+      "scenario_count": 1
+    },
+    {
+      "id": "EN-NUC",
+      "l1": "IND-ENRG",
+      "zh": "核电与核岛装备",
+      "en": "Nuclear Power & Island Equip",
+      "scenarios": [
+        "APP-NUC-001"
+      ],
+      "top_tier": "D",
+      "scenario_count": 1
+    },
+    {
+      "id": "SE-SEMI",
+      "l1": "IND-SEMI",
+      "zh": "半导体设备",
+      "en": "Semiconductor Equipment",
+      "scenarios": [
+        "APP-SEMI-001"
+      ],
+      "top_tier": "D",
+      "scenario_count": 1
+    },
+    {
+      "id": "EN-TURB",
+      "l1": "IND-ENRG",
+      "zh": "燃气轮机与汽轮机",
+      "en": "Gas & Steam Turbine",
+      "scenarios": [
+        "APP-TURB-001"
+      ],
+      "top_tier": "D",
+      "scenario_count": 1
+    }
+  ]
 }

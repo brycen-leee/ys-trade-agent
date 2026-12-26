@@ -1,109 +1,59 @@
-# 数据模型（v3.0 · jsonl 为源，模板 xlsx 为视图）
+# 数据模型与契约（v3.1）
 
-> 原则：一家公司一条 `leads.jsonl`；联系人与活动作为子记录；所有写入走 `yslg.py crm`。
-> 字段完整定义见 `schemas/lead_record.v3.schema.json`、`contact.v3.schema.json`、`activity.v3.schema.json`、`campaign_brief.v3.schema.json`；与模板 48/16/14 列的对应见 `schemas/template_to_v3_mapping.json`。
+> 原则：一家公司一条 `leads.jsonl`；联系人与活动是子记录；所有写入走 `yslg.py crm`（文件锁 + 原子替换 + 内置 Schema 校验）；Excel xlsx 只是派生视图。完整 JSON Schema 在 `schemas/` 四份 `*.v3.schema.json`（文件名保持 v3 兼容，内容已升 v3.1）。
 
-## 一、`leads.jsonl`（对应模板「线索库」48 列）
+## 一、文件清单（`$PACK/data/`）
 
-### 1. 身份与来源（入库必填）
-
-| 字段 | 类型 | 说明 | 模板列（key） |
-|---|---|---|---|
-| `lead_id` | string | `LEAD-YYYYMMDD-NNN`，工具生成 | lead_id |
-| `campaign_id` | string | 所属计划 | campaign_id |
-| `domain` | string | 去重主键（归一化：去协议/www/端口/路径） | domain |
-| `company_name` | string | 公司名 | company_name |
-| `website` | uri | 官网 | website |
-| `country` | string | 国家（中文或英文名） | country |
-| `country_iso2` | string | 两位国家码 | country_iso2 |
-| `region_state` | string | 州/省 | region_state |
-| `source_channel` | enum | Google搜索 / Google Maps / Europages / ThomasNet / Kompass / 展会名录 / 众筹平台 / 海关数据 / LinkedIn / B2B平台 / 行业目录 / 转介绍 / App Store | source_channel |
-| `query_used` | string | 命中的完整搜索词 | query_used |
-| `query_source_row` | string | 关键词矩阵第几组/来源 | query_source_row |
-| `batch_no` | int | 采集批次 | batch_no |
-| `lead_source_url` | uri | 首见链接 | lead_source_url |
-| `evidence` | array | `[{claim, source_url, source_type, confidence, page}]` | evidence |
-| `status` | enum | 见 `state_machine.md`（默认 `待筛选`） | status |
-| `owner` | enum | `liyonggui` / `lizhanzheng` | owner |
-| `created_date` / `last_updated` | date/datetime | 工具写入 | created_date / last_updated |
-
-### 2. 分类与画像（搜索/评估填写）
-
-| 字段 | 类型 | 说明 |
+| 文件 | 粒度/主键 | 写入方式 |
 |---|---|---|
-| `industry_l1` / `segment_l3` / `scenario_code` | string | 一级行业 / L3 场景码 / 场景编码（与 `acquisition_index.jsonl` 的 `code` 一致） |
-| `market_path` | string | 市场路径（如 `vehicle parts > wheels > wheel hub`） |
-| `main_business` / `product_lines` | string / array | 一句话主营 / 产品线 |
-| `upstream_role` | enum | 终端品牌方 / 模块集成商 / Tier1供应商 / Tier2供应商 / OEM/ODM工厂 / 合同制造商 / 产品开发公司 / 分销商/贸易商 / 纯机加工厂 / 其他 |
-| `account_segment` | enum | `direct_buyer` / `potential_buyer` / `channel_partner` / `competitor` / `unknown` |
-| `employees` / `employee_estimate` | string / object | 规模（原文或估计 {min,max,source,confidence}） |
-| `part_ids` / `parts_demand` | string / string | 零件机会编码 / 需求描述 |
-| `materials` / `processes` | string | 对方常用材料/工艺 |
-| `demand_evidence` | enum | 已核实事实 / 强采购信号 / 采购信号 / 潜在匹配 / 待核实 |
-| `iso_requirement` | string | 无强制认证 / ISO9001 / ISO13485 / IATF16949 / AS9100 / HAF601 / ASME/PED / 其他 / 待核实 |
-| `competitor_flag` / `competitor_reason` | bool / string | 同行标记与依据 |
-| `pages_checked` / `pages_unreachable` | array | 读过的七类页面 / 打不开的页面 |
-| `custom_part_demand_evidence` / `outsourcing_signal` / `capability_gap` | string / string / array | 需求证据 / 外购信号 / 能力缺口 |
-| `hook` / `hook_source_url` | string / uri | 切入点与证据链接 |
-| `email_brief` | object | `{their_product, part_hypothesis, buying_context, yongsheng_proof, hook, hook_source_url}` |
-| `rationale` | string | 评估理由 |
-| `campaign_tags` | array | 标签 |
+| `leads.jsonl` | 一家公司，`lead_id = LEAD-YYYYMMDD-NNN`（工具在锁内生成，用户输入禁止自带） | `add-lead`（单对象/数组）、`update-lead`、`apply-evaluations`、`status` 及专用状态命令 |
+| `contacts.jsonl` | 一个联系人，`contact_id = <lead_id>-C<n>`（新记录；兼容历史 `CT-...`） | `add-contact`（幂等合并同邮箱/LinkedIn）、`update-contact`（主联系人切换/失效更新） |
+| `activities.jsonl` | 一次动作，`activity_id = ACT-YYYYMMDD-NNNN`（唯一递增） | `status` 自动写 `status_changed` 及审核/批准/报价/回复语义事件、`log-event`；**禁止手写 Python 追加** |
+| `campaigns.jsonl` | 一个计划，`campaign_id = CAM-XX-YYYY-NN` | `add-campaign`（强制矩阵自检；同 ID 更新为覆盖当前矩阵定义） |
+| `suppression.jsonl` | 一条禁发规则（`type=email|domain`, `value`, `active`） | `suppress` / `unsuppress` / `log-reply` 自动写；记录不物理删除 |
+| `dedupe_domains.txt` | 一行一个历史已开发域名（支持 `#` 注释或 CSV `domain,` 头） | `import-historical`；只追加不重复（分支已预置仓库历史 17 个域名） |
+| `patches.jsonl` | 一条知识补丁（`pending_review → approved → applied`） | `kb propose-patches` / `approve-patches` / `apply-patches` |
+| `drafts/<lead_id>.json` | 该公司当前活跃线程草稿（一司一个当前线程） | `submit-review` 原子写入规范草稿；也可先由 Agent 写后交给 `submit-review` 校验入库 |
+| `backups/`、`work/` | 自动备份与阶段临时 JSON | 工具自动建 `.gitignore` 排除；`work/` 可随时清理 |
 
-### 3. 评分（`score` 工具返回值原样写回）
+## 二、`leads.jsonl` 核心字段与写入归属
 
-| 字段 | 类型 | 说明 |
-|---|---|---|
-| `score_components` | object | `{manufacturing_demand, outsourcing_likelihood, process_capability_fit, scale_and_repeatability, contactability}`，缺证据的维度为 `"unknown"` |
-| `fit_score` / `total_score` | int / null | 0–100（有 unknown 时 `total_score` 为 null，`fit_score` 记已知小计或留空） |
-| `grade` / `tier` | enum | A / B / C / D（`tier` 为模板口径 S/A/B/C，来自工具的 `tier`） |
-| `decision` | enum | prioritize / qualify / nurture / needs_manual_review / low_priority / exclude |
-| `component_opportunities` | array | `[{component_name, fit_level}]` |
+### 1. 入库身份与来源（S2 → `add-lead`）
+- 必填：`campaign_id`（必须已自检建档）、`company_name`、`domain`（或 `website` 可推导域名）、`country`、`source_channel`（13 个模板中文枚举，工具会归一 `Google/google_search → Google搜索`、`linkedin_search → LinkedIn` 等）、`query_used`、`lead_source_url`、`evidence`（`minItems:1`）。
+- `evidence[]` 项：`claim, source_url, source_type`（必填三键，`source_type` 12 枚举）、可选 `confidence`（high/medium/low）、`page`（七页枚举 + `other`；旧数据 `home/news` 等自动转 `other` 并把原值存 `raw_page`）。
+- 工具自动补：`lead_id, domain(去www/协议), created_date, last_updated, owner(默认 liyonggui), dedup_status="唯一", status="待筛选", website(缺省 https://domain), scenario_code/segment_l3/industry_l1/market_path(从所属 campaign 带入)` 和 `next_action`/`next_action_date`（今天到期，确保进 `crm today` 被评估）。
+- `demand_evidence`：只允许模板 `opt_evid` 四值 `已核实事实/强采购信号/采购信号/潜在匹配`（可空/null）；搜索初筛最多写 `潜在匹配`。旧版误写进该字段的长句在规范化/迁移时移到 `custom_part_demand_evidence`。
 
-### 4. 主联系人摘要（由 `add-contact` 自动同步，勿手填）
+### 2. 分类与评估（S3 → `apply-evaluations`）
+`account_segment`（5 枚举）、`upstream_role`（模板中文枚举）、`main_business`（一句话主营，确认卡概况来源，优先于 `one_liner`）、`employees`、`competitor_state`（`not_competitor/suspected/competitor`，工具写入）、`competitor_flag`（工具同步 bool）、`competitor_reason`、`pages_checked`、`pages_unreachable`、`score_components`（五维，unknown 为 `"unknown"`）、`total_score` / `fit_score`（工具同步，`null` 当有 unknown）、`grade`（A/B/C/D）、`tier`（S/A/B/C 模板兼容映射）、`decision`（`prioritize/qualify/nurture/needs_manual_review/low_priority/exclude`）、`iso_requirement`（= `cert_gate`）、`component_opportunities`（`[{component_name, fit_level}]`）、`hook`、`hook_source_url`、`rationale`、`holds`、`user_approved_holds`。
 
-`contact_name`、`contact_title`、`contact_email`、`contact_email_status`。
+`email_brief`：固定 **6 字段**（`their_product, part_hypothesis, buying_context, yongsheng_proof, hook, hook_source_url` 全部 required 字符串）。`apply-evaluations` 对结果为 A/B（`prioritize/qualify`）的条目强制 6 字段非空，保证 S5 拿到即可写。
 
-### 5. 状态与日期
+### 3. 联系人与线程状态摘要（工具同步，勿手填）
+- 主联系人摘要 4+1 列：`contact_name, contact_title, contact_email, contact_email_status, contact_source_url`（由主联系人记录自动同步）。
+- 当前开发线程：`active_contact_id`（submit-review 设置）、`active_draft_hash`（提交审核的草稿哈希）、`first_email_date`（生涯首封日，仅首次 `已发送` 写）、`thread_first_sent_date`（当前线程首封日，每次从新线程进 `已发送` 更新）、`followup1_date/followup2_date/followup3_date`（实际发出跟进当天写入，开新线程重置为 null）、`reply_date/reply_type`、`quote_date/quote_amount_usd`、`order_date/order_amount_usd`、`lost_reason`（7 枚举）、`pause_reason/pause_until/paused_from`。
 
-`status`、`next_action`、`next_action_date`、`lost_reason`、`paused_from`、`pause_reason`、`pause_until`、`first_email_date`、`followup1_date`、`followup2_date`、`followup3_date`、`reply_date`、`reply_type`、`quote_date`、`quote_amount_usd`、`order_date`、`order_amount_usd`、`notes`。
+## 三、`contacts.jsonl`（对应模板 16 列 + 扩展）
 
-## 二、`contacts.jsonl`（对应模板「联系人」16 列）
+- 必填：`contact_id`（工具生成，输入会被覆盖重算）、`lead_id`、`full_name`（缺名时工具补部门/角色名，不冒充人名）、`email_status`、`contact_source_url`。
+- `email_status` 7 枚举：`published_official / published_business_contact / third_party_listed / pattern_inferred / unverified / not_found / invalid`（`invalid` 供退信/离职使用，导出 xlsx 映射为 `失效`）。
+- `outreach_eligible`：**工具强制计算**，输入值被忽略——`email_status` 属于前三类且 `email` 非空合法才为 `true`。真正的「当前可发」还要过 `checked_at` 90 天内 + 不在 suppression 检查（工具在审核/发送时检查，`today` 的 `send_ready` 也会显示）。
+- `is_primary`：每个 `lead_id` 恰好最多一个 `true`（有联系人时保持 1 个 `true`）。显式传 `is_primary:true` 给新/已有联系人会原子切换其他联系人为 `false`。
+- `phone / linkedin_profile_url / whatsapp / email_source_url`：允许字符串或 `null`（兼容历史数据）。`decision_role` 7 中文枚举、`buying_role` 7 英文枚举。
 
-| 字段 | 类型 | 说明 |
-|---|---|---|
-| `contact_id` | string | `LEAD-…-C1`，工具生成 |
-| `lead_id` / `campaign_id` | string | 所属公司/计划 |
-| `full_name` / `job_title` / `department` | string | 姓名 / 职位 / 部门 |
-| `decision_role` | enum | 决策人(Founder/CEO) / 采购/供应链 / 技术/工程 / 产品 / 运营/商务 / 客服(兜底) / 其他 |
-| `buying_role` | enum | decision_maker / procurement / sourcing / technical_evaluator / engineering_influencer / general_contact / unknown |
-| `email` / `email_format` | string | 邮箱 / 格式（`first@`、`f.last@`…） |
-| `email_status` | enum | published_official / published_business_contact / third_party_listed / pattern_inferred / unverified / not_found |
-| `email_source` / `email_source_url` | string / uri | 邮箱出处 |
-| `linkedin_profile_url` / `phone` / `whatsapp` | uri / string / string | 其他联系方式 |
-| `is_primary` / `outreach_eligible` | bool | 唯一主联系人 / 可发送 |
-| `contact_source_url` / `checked_at` / `notes` | uri / date / string | 联系人来源（必填）/ 核查日期 / 备注 |
+## 四、`activities.jsonl`
 
-## 三、`activities.jsonl`（新增，模板无对应表）
+Schema 字段：`activity_id, lead_id, activity_type, activity_date, summary`（必填）+ `campaign_id, related_id, operator, payload`。
+`activity_type` 12 枚举：`search / evaluate / contact_found / email_drafted / email_approved / email_sent / followup_sent / replied / quoted / status_changed / note`。
+v3.1 中：
+- 批量 `add-lead` 写一条 `search` 批摘要活动（含本批 `lead_ids/domains`），避免 50 行重复流水膨胀；
+- `apply-evaluations` 每条写 `evaluate`；`submit-review` 写 `email_drafted`；`approve-email` 写 `email_approved`；
+- 所有状态变化写 `status_changed`（已发送的状态行携带 `subject/body_hash/recipient` 供去重与复盘，不再重复写两行）；
+- 任意额外审计事件用 `crm log-event`（自动分配 `activity_id` 并校验 schema）。
 
-| 字段 | 类型 | 说明 |
-|---|---|---|
-| `activity_id` | string | `ACT-YYYYMMDD-<序号>` |
-| `lead_id` / `campaign_id` | string | 关联线索/计划 |
-| `activity_type` | enum | search / evaluate / contact_found / email_drafted / email_approved / email_sent / followup_sent / replied / quoted / status_changed |
-| `activity_date` | date | 动作日期 |
-| `summary` | string | 一句话 |
-| `related_id` | string | 关联对象（联系人、草稿、报价） |
-| `operator` | string | `agent` / `user` / 技能名 |
-| `payload` | object | 结构化载荷（如 `{from,to}`、主题、金额） |
+## 五、模板字段与映射资产
 
-`crm status` 自动追加 `status_changed`；其余事件（发信、回复、报价）由总控在用户确认后用同样的 JSON 行追加（`python - <<` 或临时脚本），或直接记入线索日期列与 `notes`。
-
-## 四、`campaigns.jsonl`（对应模板「战役」14 列）
-
-`campaign_brief.v3.schema.json` 定义；关键：`campaign_id`、`created_date`、`instruction_raw`、`product_sold`、`region_target`、`region_codes`、`industry_l1`、`scenario_code`、`app_code`、`market_path`、`search_language`、`cert_gate`、`fit_tier`、`target_count`、`keyword_source`、`matrix_self_check`（S1 自检时间；为空不得入库线索）、`status`（进行中/已完成/暂停/复盘完成；`待确认` 仅历史兼容）、`component_hypotheses`、`taxonomy_match`、`keyword_matrix`、`notes`。
-
-## 五、日期与迁移
-
-- 跟进日期：首封 +3 天 → `跟进1`；首封 +7 天 → `跟进2`；首封 +14 天 → `跟进3`；之后无回复 → `已放弃-无回复`。
-- 超过 30 天无动作且未放弃 → `暂停`，写 `pause_reason`。
-- 模板 xlsx 第 1 行中文名、第 2 行 key、第 3 行起数据；`crm export-xlsx` 按第 2 行 key 回填。导出时自动做中文枚举映射：`contacts.email_status` → 已验证/未验证/失效，`decision_role` 的 `客服(兜底)` → `客服/通用`，布尔列 → 是/否；`leads.iso_requirement` 的 `其他` → `其他认证`、`lost_reason` 的 `价格不合` → `价格不匹配`（仅影响 xlsx 视图，jsonl 原值不变）。模板 xlsx 读入方向的中文→英文枚举映射见 `schemas/template_to_v3_mapping.json` 的 `enum_maps`（人工迁移用）。
+用户原始诉求第 4 点（输出模板字段）继续由 `schemas/` 提供：
+- `schemas/template_fields.json`：模板 `线索库` 48 列、`联系人` 16 列、`战役` 14 列（共 78 字段）的中文名/key/类型/必填说明、17 组枚举（`opt_*`）、状态流、漏斗指标定义。
+- `schemas/template_to_v3_mapping.json`：逐列 `direct/rename/derived/mapped` 映射与 `enum_maps`。
+- 运行 `python scripts/export_template_fields.py`（v3.1 新增，零依赖）可以把模板第 2 行实际 key 与 `template_fields.json` 重新核对，并导出到指定 JSON/CSV，方便单独交付字段字典。

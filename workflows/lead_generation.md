@@ -1,103 +1,118 @@
-# 获客主流程（Workflow · 平台无关版）
+# 获客主流程（Workflow v3.1 · 平台无关说明）
 
-> 这是**流程说明**，不是引擎配置。执行细节在各 Skill；本文件定义阶段顺序、输入输出、确认点与异常路径。
-> 所有命令在技能包根目录（`$PACK`，可用环境变量 `YSLG_HOME` 指定）下执行：`python tools/yslg.py …`。
+> 本文件定义 S1–S8 阶段顺序、交接物、串行写库边界、确认点与异常路径；不是引擎配置。执行细节在各 `SKILL.md`，确定性规则在 `tools/yslg.py`。
+> `$Y` = `python "D:/CNC_Foreign_Trade/ys-trade-agent/tools/yslg.py"`（Git 分支版默认路径；移动包后用新包内 `tools/yslg.py` 绝对路径，或用环境变量 `YSLG_HOME` 指定数据/知识根目录）。
 
-## 一、流程图
+## 一、流程图（子代理不碰 CRM 写，总控串行写）
 
 ```
-用户：我卖 {product_sold}，想开发 {region_target} 的 {category_hint?}
+用户指令：我销售 {product_sold}，想开发 {region_target} 的 {category_hint?} 客户
    │
    ▼
-[S1 campaign-brief] ── kb resolve / kb scenario / kb terms / lint terms / lint matrix ──► 关键词矩阵 + campaign_record
-   │
+[S1 campaign-brief] 四问机会分析 → kb pack（1次调用拿场景+parts+词变体） → 8–12 组矩阵
+   │                                    lint terms / lint matrix 自检
+   │  ├─ 机会①②低 → 「不建议开发」+替代切入件，不建计划（停）
+   │  ├─ 场景 tier=D（高准入暂不推荐）→ 说明门槛与替代场景，等用户明确继续（停）
+   │  └─ 通过 → 总控 crm add-campaign（写 matrix_self_check、status=进行中）→ 不问用户直接进 S2
    ▼
- ✅ S1 自检门（不打断用户）：lint matrix ok → crm add-campaign（自动写 matrix_self_check、status=进行中）
-   │
+[S2 lead-search] 子代理搜索取证（web_search / WebSearch 为主，网页限长抽取）
+   │             返回 lead_search_return（≤5家/子代理，无 lead_id，不写库）
+   │  总控串行：合并 → crm add-lead（数组批量，原子事务；过滤重复/历史/suppression）→ 回填 lead_id
    ▼
-[S2 lead-search] ── 每组词搜索 → 5 家一批 → crm dedupe → crm add-lead ──► candidates（待筛选）
-   │
+[S3 lead-evaluator] 子代理七类页面取证 → 同行三态 → 五维子分 → email_brief(6字段)
+   │                返回 evaluations 数组（不写库、不猜 grade）
+   │  总控串行：crm apply-evaluations（算分+写回+状态流转+活动，原子事务）
+   │     ├─ exclude / low_priority → 已评估-剔除
+   │     ├─ prioritize / qualify  → 已评估-入围（A/B 池）
+   │     ├─ needs_manual_review   → 待筛选（hold：unknown/疑似同行/高认证未批）→ 今日复核队列可见
+   │     └─ nurture（C 档）       → 待筛选（人工培育复核，不自动进 S4）
+   │  人工处理 hold（不打断其他批次）：高认证经用户拍板 crm approve-hold cert_gate；疑似同行核实后重评
    ▼
-[S3 lead-evaluator] ── 七类页面取证 → 同行三态 → 五维子分 → score → update-lead / status ──► evaluated_leads
-   │        └─ 确认同行 → 已评估-剔除；unknown → needs_manual_review（留在待筛选）
+[S4 contact-finder] 仅对已评估-入围（A/B）找 ≤2 名公开联系人
+   │  总控串行：crm add-contact（数组批量、幂等合并、强制 outreach_eligible、唯一主联系人）
+   │     → 有可发主联系人自动推进「已挖联系人」；找不到的留「已评估-入围」记 notes
    ▼
-[S4 contact-finder] ── 官网+领英 → 五级置信 → crm add-contact（自动推进 已挖联系人）──► contacts
-   │
+[S5 cold-email-writer] 只拿 email_brief + 可发主联系人 + proofs/guardrails → lint email ok
+   │  总控串行：写 data/drafts/<lead_id>.json → crm submit-review（校验+转「信待审核」+出确认卡）
    ▼
-[S5 cold-email-writer] ── email_brief + 主联系人 + guardrails → lint email → 草稿（needs_review；签名默认留空）
-   │
+⛔ 确认点②（硬停）：五段确认卡逐封展示 → 固定确认句，结束本轮
+   │   用户逐封批准 → 总控 crm approve-email（绑定 draft_hash 凭据）
+   │   用户手动发送 → 总控 crm status <id> --to 已发送（校验哈希+批准凭据+收件人可发）→ 排 +3 天跟进
    ▼
- ⛔ 确认点 ②：crm review-card 确认卡（官网/概况 + S1–S4 依据 + 联系人 + 草稿）→ 逐封人工审核 → 用户手动发送 → crm status --to 已发送
-   │
+[S6/S7 crm-keeper] 每日 crm today → 用户确认发出跟进 → crm status --to 跟进1/2/3
+   │   收到回复/退信 → 先 crm log-reply 分流：
+   │      positive / info → 已回复（停序列）→ ⛔确认点③报价拍板：crm decide-quote → 报价中
+   │      no_need         → 已放弃（其他）
+   │      unsubscribe/reject → 已放弃（明确拒绝）+ 自动加入邮箱 suppression
+   │      bounce          → 原邮箱 invalid + 切备选联系人开新线程（或生成补挖任务）
+   │      auto            → 只记自动回复活动，不打乱跟进节奏
    ▼
-[S6/S7 crm-keeper] ── crm today → 用户确认发出跟进 → crm status 推进 ──► 已回复 → 报价中 → 已成交
-   │                                                    │
-   │                                                    └─ ⛔ 确认点 ③：报价拍板（价格/账期/MOQ）
-   ▼
-[S8 复盘] crm review → taxonomy-curator 补丁（月度经批准合并 knowledge）
+[S8 复盘与回写] crm review（累计曾到达漏斗）→ 按需 taxonomy-curator
+                 → kb propose-patches →（用户批准）kb approve-patches → kb apply-patches --apply（备份+原子合并）
 ```
 
-## 二、阶段契约
+## 二、阶段契约（v3.1 明确区分「子代理返回」与「CRM 落库后交接物」）
 
-| 阶段 | 技能 | 输入 | 输出（唯一交接物） | 写入命令 | 预算 |
+| 阶段 | 输入 | 子代理返回（Hermes `handoff_schemas` 对应键） | 总控串行写命令 | 落库后/下一棒交接物 | 上下文预算 |
 |---|---|---|---|---|---|
-| S1 | campaign-brief | 三槽位指令 | `campaign_record` + `component_hypotheses` + `taxonomy_match` + `keyword_matrix` | `lint matrix` ok → `crm add-campaign`（拒绝未过矩阵；自动写 `matrix_self_check`、`status=进行中`） | ≤2.5K |
-| S2 | lead-search | S1 自检建档的 `keyword_matrix`（`matrix_self_check` 非空） | `candidates`（每条 10 字段） | `crm dedupe` → `crm add-lead` | ≤3K/批(5家) |
-| S3 | lead-evaluator | `candidates` 每批 5 家 | `evaluated_leads`（`score_components`、`grade`、`decision`、`email_brief`） | `score` → `crm update-lead` → `crm status` | ≤2K/批 |
-| S4 | contact-finder | A/B 档线索 | `contacts`（五级置信 + `outreach_eligible`） | `crm add-contact` | ≤1.5K/家 |
-| S5 | cold-email-writer | `email_brief` + 主联系人 | `draft_email`（subject、alt_subjects×2、body（默认无签名）、followups +3/+7/+14）+ `review_card` | `lint email` → 暂存 `data/drafts/<lead_id>.json` → `crm review-card`（确认点②展示） | ≤1K/封（确认卡另 ≈3KB 仅展示） |
-| S6 | crm-keeper | 草稿 + 用户审核/发送确认 | `crm_updated` | `crm status … --to 信待审核/已发送/…` | ≤0.5K |
-| S7 | crm-keeper + 用户 | 回复事件 | `reply_handled`、`quote_decision` | `crm status … --to 已回复/报价中/已成交`；`crm update-lead` 写报价金额 | ≤1K |
-| S8 | crm-keeper、taxonomy-curator | 本轮漏斗 | `review_report`、`taxonomy_patch` | `crm review`；补丁追加 `data/patches.jsonl` | ≤2K |
+| S1 | 三槽位 | `campaign_brief_return`（4 字段） | `lint matrix` → `crm add-campaign` | `campaign_id`（引用计划）+ `keyword_matrix` | ≤2.5K |
+| S2 | 已自检计划 + 分配 2–4 组词 | `lead_search_return`（`candidates` ≤5，无 `lead_id`） | `crm dedupe`（可选预查）→ `crm add-lead`（数组） | 带 `lead_id` 的 `candidates`（每条含 `main_business`） | ≤3K/批 |
+| S3 | ≤5 家候选 + 场景 parts/titles/cert_gate | `evaluations`（`dims/competitor/email_brief` 等，无 `grade`） | `crm apply-evaluations`（单/数组） | 工具返回 `results[]`（含最终 `grade/tier/total_score/decision/status`） | ≤2K/批 |
+| S4 | `status=已评估-入围` 的 A/B 线索 | `contacts`（不含 `outreach_eligible`） | `crm add-contact`（数组） | 工具返回的 eligible 主联系人（必要时 `update-contact` 切主） | ≤1.5K/家 |
+| S5 | `email_brief`（6 字段）+ 可发主联系人 | `draft_email` + `lint.ok=true` | 写规范草稿 → `crm submit-review` | 确认卡 JSON（`company/scenario/evaluation/contact/draft/lint/readiness` + `draft_hash`） | ≤1K/封 |
+| ②→S6 | 用户批准与手动发送确认 | — | `crm approve-email` → `crm status --to 已发送` | `crm status` 变更摘要（含下一跟进日期） | ≤0.5K |
+| S7 | 回复内容 / 报价要素 | 用户在主会话确认 | `crm log-reply` / `crm decide-quote` | 最新 `status` 与 `next_action` | ≤1K |
+| S8 | `crm review` 与聚合词统计 | `taxonomy_patch`（proposal，无需 `patch_id/status`） | `kb propose-patches` → `approve-patches` → `apply-patches --apply` | `review_report`、补丁 ID 与合并摘要 | ≤2K |
 
-## 三、确认点：一个自检门 + 两个人工硬停
+## 三、确认门与 hold（统一口径，不互相打架）
 
-**S1 自检门（不打断用户，Agent 自行把关）**：关键词矩阵 8–12 组 → `lint matrix brief.json` 必须 `ok:true` → `crm add-campaign brief.json` 内置同一套校验，不过直接拒绝；通过自动写 `matrix_self_check` 时间戳与 `status=进行中` → 直接进 S2。`matrix_self_check` 为空的计划，`crm add-lead` 拒绝入库线索。汇报只用一行说明自检已通过，无需用户回复；用户主动要求看词时再展示矩阵。
-
-**人工确认点（硬停，不可跳过）**：
-
-| 确认点 | 位置 | 前置条件（不满足不得继续） | 输出固定句 |
+| 类型 | 触发条件 | 工具如何强制 | 用户动作 |
 |---|---|---|---|
-| ② 开发信审核 | S5 → S6 之间 | 每封 `lint email` 返回 `ok:true`；`outreach_eligible=true`；已用 `crm review-card` 生成确认卡并展示**公司官网/概况 + S1–S4 依据 + 联系人 + 主题/正文/跟进**；`body` 默认无签名；用户逐封确认；**由用户手动发送** | 「请确认或修改以上内容，回复后我再继续；未确认前我不会进入下一步。」 |
-| ③ 报价拍板 | S7 客户回复后 | 价格/账期/MOQ/交期由用户决定，Agent 不报价 | 同上 |
+| **S1 自检门（自动）** | 机会四问①②不低且非 `tier=D` 场景 | `lint matrix` ok 才能 `add-campaign`；`matrix_self_check` 非空计划才能 `add-lead`，且 `campaign_id` 必须真实存在 | 无需操作（汇报一行即可） |
+| **机会否决 / D 级高门槛场景（方向刹车）** | 四问①或②为低；或命中场景 `tier="D"` | 技能不产出矩阵/不建档（如用户坚持，工具层允许 D 场景在机会分析通过后建档） | 看门槛说明与替代场景；明确要求继续才开搜 |
+| **评分 hold（不打断搜索）** | `needs_manual_review`（unknown/疑似同行/高认证未批）或 C 档 `nurture` | 留在 `待筛选`，写今天到期的具体复核任务，`crm today` 必列出；`crm status` 拒绝从 `待筛选` 直跳 `已发送` | 补证重评 / 高认证 `approve-hold` / C 档人工决定开发 |
+| **人工确认点②（开发信审核）** | S5 草稿完成后 | `submit-review` 拦 `lint` 失败、无官网概况、联系人 `contact_id` 不符、邮箱不可发/超 90 天/suppression/30 天同正文；`status --to 已发送` 拦缺批准凭据或哈希变化 | 逐封确认（或提修改）→ 批准后 Agent 记 `approve-email` → 用户手动发送 |
+| **人工确认点③（报价拍板）** | 正向询价/资料回复后 | `log-reply` 停原序列转 `已回复`；无金额不能直接转 `报价中`（`quote_decision_required`）；`decide-quote` 要求正数报价金额并记 `quoted` | 用户定价格/账期/MOQ/交期并确认发出报价 |
 
 ## 四、五条执行路径
 
-| 路径 | 触发 | 走哪些阶段 |
+| 路径 | 触发指令 | 执行链 |
 |---|---|---|
-| A 完整获客计划 | 新指令「我卖 X，开发 Y 地区」 | S1（矩阵自检建档）→ S2 → S3 → S4 → S5 → ② → S6 |
-| B 增量搜索 | 已有计划，换新词补线索 | 读已有 campaign → S2 → S3 → 合并，不新建计划号 |
-| C 评估补跑 | 筛 `status=待筛选` 的线索 | S3 → S4（→ S5） |
-| D 跟进日 | 「今天跟进谁」/ 定时触发 | `crm today` → 用户逐条确认 → S5 写跟进 → 用户发 → `crm status` |
-| E 周复盘 | 「这周数据怎么样」 | `crm review` → （可选）`taxonomy-curator` 补丁 |
+| A 完整获客 | 「我卖 X，开发 Y 地区的 Z」 | S1 自检 → S2 → S3 → S4(A/B) → S5 → ② → S6；客户回复后分流进 ③ |
+| B 增量补搜 | 「已有计划再补 20 家 / 换这组词搜」 | 读已有 campaign（确认 `matrix_self_check`）→ S2 → S3 合并入同 `campaign_id`；若修改矩阵本身则重跑 S1 lint + 同 ID `add-campaign` |
+| C 评估/复核补跑 | 「把待筛选和待复核的处理一下」 | 先跑 `crm today` 或本地筛选 `status=待筛选`：未评估的跑 S3；`needs_manual_review` 带官网列给用户或补证重评；C 档只列给用户决定，不自动挖联系人 |
+| D 跟进日 | 「今天跟进谁」/ 每日定时 | `crm today` → 按 `status` 与 `send_ready` 排表（发信类先看 `send_ready`）→ 用户确认后写/审对应跟进 → 用户手动发 → `crm status` 推进；客户回复随时先 `log-reply` |
+| E 周复盘 | 「这周数据怎么样」 | `crm review [--campaign]` → 漏斗/回复率/废弃词/超期 A 档（带官网）→ 按需 `taxonomy-curator` 提案（不自动合并） |
 
-## 五、异常路径
+## 五、异常路径（对应工具错误码）
 
-| 情况 | 处理 |
+| 情况 / 工具错误码 | 处理办法 |
 |---|---|
-| 用户指令缺产品/地区 | S1 必须追问；缺 `category_hint` 用 `kb resolve` 推断 |
-| `kb resolve` 无命中 | 用 `kb rules --set search` 的通用关键词类生成，并在 `campaign_record.notes` 标「框架未覆盖，待 taxonomy-curator 评审」 |
-| 矩阵未过 `lint matrix` / `keyword_matrix_invalid` | S1 按 `issues` 改写后重跑；不建档、不搜索 |
-| 某组词同行占比高 / 零结果 | S2 记录该词无效 → S8 写 `update_search_template` / `deprecate_keyword` 补丁 |
-| 线索信息不足（unknown） | `score` 返回 `needs_manual_review` → 留 `待筛选`，不硬打分、不推进 |
-| 官网打不开 | 用领英/目录评估，`pages_unreachable` 记录，`evidence` 注明信息源有限 |
-| 确认卡缺官网或公司概况 | 回 S2/S3 补 `website` / `main_business` 后再出卡；不得只贴邮件正文或只给 `lead_id` |
-| 找不到联系人 | 线索留 `已评估-入围`，`notes` 记「未找到联系人」，转人工；不放弃线索 |
-| 邮箱 `pattern_inferred`/`unverified` | 只出草稿 `blocked_email_unverified`，不进发送清单 |
-| 跟进 3 封无回复 | `crm status --to 已放弃 --reason 无回复` |
-| 客户回复 | 立即停序列，S7 走确认点 ③ |
-| 没有搜索/浏览器能力 | 如实说明，请用户提供搜索结果或名单；不凭记忆生成公司 |
+| 缺 `product_sold` / `region_target` | 一次问全，不猜 |
+| `kb resolve` / `kb pack` 无命中 | 换英文具体产品词再试 `kb pack`；仍无则走 `new_draft`（挂最近 L2/L1、标 `origin="new_draft"`、notes 注明待 curator 评审） |
+| `keyword_matrix_invalid` / `lint matrix` 非 0 | 按返回 `issues`（含 `no` 组号与具体码，如 `negative_field_not_in_query`、`expected_yield_missing_or_invalid`、`placeholder_term_in_query`）改对应组，重跑至 `ok:true` 才建档 |
+| `campaign_not_found` / `campaign_matrix_not_checked` | `add-lead` 拒绝。先跑 `crm add-campaign` 自检建档拿到真实计划，禁止手写假计划号绕过 |
+| `schema_validation_failed` / `missing_required` | 整批原子回滚未写入；按 `issues` 或 `fields` 修 JSON 后整批重跑（无半截脏数据） |
+| `invalid_score_input` | 子分给整数（0..满分）或 `"unknown"`，`competitor` 给 `not_competitor/suspected/competitor` 三态字符串，修正后重跑 `apply-evaluations` |
+| `email_brief_incomplete_for_ab` | 候选原评分达 A/B 但缺 `email_brief` 6 字段：补真实 `hook_source_url` 与 6 字段，或把无证据维度标 `unknown` 先留人工复核，不编造 |
+| `review_gate_blocked` / `send_gate_blocked` | 看返回 `readiness/issues`：改稿重跑 `submit-review`；邮箱不可发/超 90 天用 `update-contact` 复核或 `add-contact` 备选；缺批准跑 `approve-email`；改稿后哈希不匹配必须重新审核批准 |
+| 官网打不开 / 页面 403 | 记录 `pages_unreachable`，用 LinkedIn/目录/展会公开页补充证据；相关维度查不到写 `unknown`（进复核队列，不硬判 0 分也不编造） |
+| `needs_manual_review` 积压 | 在 `crm today` 里显示为「人工复核/补证」或「C档人工复核」。带公司名+官网+原因一次性给用户看，不用反复打断，攒一批集中问 |
+| 找不到联系人 | 留 `已评估-入围`，`update-lead` 记 `notes`（未找到公开联系人），不放弃、不编造推测邮箱进发送 |
+| 退信 / 拒绝 / 退订 | 立即 `crm log-reply --type bounce` 或 `unsubscribe`；禁止只记 notes 继续发后续序列 |
+| 没有搜索/浏览器能力 | S2 停止，请用户提供搜索结果/展会名单，绝不凭记忆造公司 |
+| 旧版数据报错 `schema_validation_failed` | 先 `crm migrate` 预检，确认 `ready_to_apply:true` 后 `crm migrate --apply`（自动备份） |
 
-## 六、每日/每周节奏（可选定时任务）
+## 六、每日 / 每周 / 每月节奏（均需用户同意后创建定时任务）
 
-- 每日：`crm today` → 生成 D 路径清单（发首封 / 发跟进1–3 / 超期提醒）。发送动作始终由用户完成。
-- 每周：`crm review --campaign <ID>` → 漏斗、转化率、`wasted_keywords`、`overdue_a_leads` → 建议下周主攻场景/发送量/补证清单。
-- 每月：`taxonomy-curator` 月度升版（用户批准补丁后合并 knowledge，版本号如 `v3.0 → v3.1`）。
+- **每日**（只读清单）：`crm today` → 输出 D 路径清单（公司+官网+动作+`send_ready`）。定时任务绝不发邮件、不自动推进 `已发送`、不自动提交报价。
+- **每周**：`crm review` → 漏斗（曾到达口径）、`sent_to_replied`、`wasted_keywords`、`overdue_a_details` → 建议下周场景与补证动作；补丁只走提案给用户批准。
+- **每月**：`taxonomy-curator` 审批合并当月 `approved` 补丁（工具自动备份 knowledge），跑 `kb pack`/`kb scenario --short`/`kb terms` 轻量回归，并提交 git 版本分支。
 
-## 七、平台适配
+## 七、平台适配入口
 
-| 平台 | 适配器 | 要点 |
+| 平台 | 适配文件 | 核心执行方式 |
 |---|---|---|
-| WorkBuddy | `workflows/adapters/workbuddy.md` | 技能装到 `~/.workbuddy/skills/`；原生技能触发 + 自动化任务做每日/每周节奏 |
-| Hermes Agent | `workflows/adapters/hermes.md` | 总控技能 `hermes/yongsheng-leadgen/`；`delegate_task` 做阶段子代理；`cron` 做每日跟进 |
-| DeepSeek Harness | `workflows/adapters/deepseek_harness.md` | Workflow 编排脚本按阶段起子 Agent，共享交接 JSON 与同一 `tools/yslg.py` |
+| WorkBuddy | `workflows/adapters/workbuddy.md` + `scripts/install.py --target workbuddy` | 技能装 `~/.workbuddy-ai/skills/`；原生 `WebSearch/WebFetch` 为主；`Agent` 子代理隔离上下文（prompt 直接给 `$PACK/skills/.../SKILL.md` 路径即可读）；`Bash` 由总控串行写 CRM；`automation_update` 做只读每日/每周提醒 |
+| Hermes Agent | `workflows/adapters/hermes.md` + `hermes/yongsheng-leadgen/` | `yongsheng-leadgen` 主编排器 + 7 个阶段 skill 子代理（`delegate_task` 的 `tasks[]`、`output_schema`、后台异步结果、`subagent_id` 控制）；子代理不写 CRM；`web_search/web_extract` 限长抽取；`cronjob_manage` 只读定时 |
+| DeepSeek Harness | `workflows/adapters/deepseek_harness.md` + `workflows/harness_workflow.py` + `scripts/install.py --target custom` | 共享技能包与契约；Harness 提供子 Agent 调用适配成 `spawn_fn` 后即可用可运行的 `LeadGenWorkflow` 串阶段（已用 mock `spawn_fn` 测试全流程与两个人工暂停） |

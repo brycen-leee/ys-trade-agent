@@ -30,5 +30,5 @@
 
 - 对方产品用**锻造毛坯**（如锻造轮毂）：通常客户或锻造厂提供毛坯，我方做**机加/精车**——写 `outsourcing_signal` 时按机加件理解，不要按"整只轮毂都由我们做"假设。
 - 对方产品有**自己 CNC 车间**：降低 `outsourcing_likelihood` 到 6–12 区间，不代表 0。
-- 对方要 **ISO13485 / IATF16949 / AS9100**：`process_capability_fit` 正常给分，`iso_requirement` 记门槛，工具会自动压档并标 `cert_gate_high`。
+- 对方要 **ISO13485 / IATF16949 / AS9100 / HAF601**：`process_capability_fit` 按实际零件加工匹配正常给分，`cert_gate` 如实填门槛。v3.1 工具会标 `cert_gate_high` 并把 `decision` 保持为 `needs_manual_review` 留在 `待筛选` hold（防止未确认就进开发）；用户明确批准投入后由总控跑 `crm approve-hold <lead_id> cert_gate` 压档最高 B 放行。
 - 不确定时写 `unknown` 并在 `capability_gap` 记「待评估点」，不要拍脑袋给 15 分。

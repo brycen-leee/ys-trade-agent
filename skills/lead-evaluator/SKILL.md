@@ -1,123 +1,50 @@
 ---
 name: lead-evaluator
-description: 对候选公司做官网七类页面调研、同行判定与 100 分五维评分：判断主营是卖产品还是卖加工服务，定客户类型，逐维打分（unknown 不按 0 分），用 yslg.py score 计算档位与决策，产出可写进开发信的切入点与 email_brief。当用户说「评估这批线索」「这家公司值不值得开发」「是不是同行」「打分」时使用。信息不足标 needs_manual_review，不得猜测补全。
+description: 线索调研与五维评估（v3.1）。七类页面取证、同行三态判定、能力匹配评分与email_brief，调apply-evaluations写库。
+agent_created: true
 ---
 
-# 线索调研与评估（lead-evaluator v3.0）
+# 线索调研评估（lead-evaluator v3.1）
 
-> **包路径 `$PACK`**：`D:/CNC_Foreign_Trade/外贸获客Agent技能包_v3.0`（包移动后只改这一处）。在 `$PACK` 下执行 `python tools/yslg.py ...`；若本技能是安装到 `~/.workbuddy/skills/` 的副本，用绝对路径 `python "D:/CNC_Foreign_Trade/外贸获客Agent技能包_v3.0/tools/yslg.py" ...`（工具自动以包目录为家，与当前目录无关）。
+> `$Y` = `python "D:/CNC_Foreign_Trade/ys-trade-agent/tools/yslg.py"`。分数、档位、决策以 `score` / `apply-evaluations` 输出为准。
 
-把「看起来像客户」变成「值得花时间开发」。**分数、档位、决策由 `yslg.py score` 计算，你只负责按证据打分。**
+## 0. 两种模式
+- **子代理模式**：只返回 `{"evaluations":[...最多5家]}` JSON（**不写 CRM、不用自己猜 grade/decision**）。
+- **直接/总控模式**：把 `evaluations` 数组交 `$Y crm apply-evaluations <file>`（或 stdin 传数组），工具原子完成算分、合并、Schema 校验、状态流转与活动记录。
 
-## 输入
+## 1. 一次加载（省 token）
+- 每个子代理只查一次能力：`$Y kb profile --section capabilities`（算工艺匹配）和 `$Y kb profile --section proofs`（拿 `safe_proof_points`+`must_qualify` 写 proof）。客户分类映射需要时再查一次 `$Y kb rules --set buyers --compact`。禁止每家重复查或整读 `company_profile.json`。
+- 网页抽取限长：Hermes `web_extract(urls=[同公司≤5个], char_limit=2500)`；`WebFetch` prompt 限定「只提主营/材质/工艺/规模/采购岗位/公开联系方式事实 ≤250 字带 URL，不贴原文」。
 
-| 字段 | 来源 | 说明 |
-|---|---|---|
-| `candidates` | lead-search，每批 5 家 | 含 `lead_source_url`、`lead_id`、`domain` |
-| 场景信息 | campaign-brief / `kb scenario CODE --short` | 目标客户类型、认证门槛、零件机会 |
-| 能力档案 | `python tools/yslg.py kb profile --section capabilities` | 设备、精度、材料、批量 |
+## 2. 七类页面取证
+七类对应 `page` 枚举：`about`（About）、`products`（Products）、`applications`（Applications）、`manufacturing`（Manufacturing/Production）、`supplier`（Supplier/Procurement）、`contact`（Contact/Impressum）、`careers`（Careers）。
+- 填入 `pages_checked`（读到并用于判断的标准枚举值）与 `pages_unreachable`（403/打不开/无独立入口）。重点看：主营卖产品还是卖加工、具名产品系列与金属材质、自有机加还是外协、规模与复购、供应商招募/采购岗位信号。
+- `evidence` 每家 ≤6 条最代表性事实：`{"claim":"一句事实","source_url":"https://...","source_type":"official_website 等合法枚举","confidence":"high|medium|low","page":"上述7值或 other"}`（`source_type` 合法枚举：`official_website/official_doc/careers_page/supplier_page/crowdfunding/trade_show/directory/linkedin/news/app_store/search_snippet/other`）。每条 `claim` 必须能对应来源链接，无证据不打分。
 
-## 步骤（每家走一遍，5 家一批）
+## 3. 分类与同行三态
+- `account_segment`：`direct_buyer`（品牌/OEM/设备厂）/ `potential_buyer`（Tier1/2、私标代工，需查准入）/ `channel_partner`（分销，有自有品牌优先）/ `competitor` / `unknown`。
+- `upstream_role`：模板中文值（`终端品牌方 / OEM/ODM工厂 / 模块集成商 / 产品开发公司 / Tier1供应商 / Tier2供应商 / 合同制造商 / 分销商/贸易商 / 纯机加工厂 / 其他`）。
+- `competitor` **字段传三态字符串**（工具自动派生 `competitor_flag`）：
+  - `"competitor"`：主营对外加工服务（只有加工能力页无具名自有产品线、文案主语是替人加工）→ 一票否决进 `已评估-剔除`；
+  - `"suspected"`：产品与加工并重主次不清 → hold 在 `待筛选` 人工判断；
+  - `"not_competitor"`：主营卖自有产品（哪怕有自用 CNC 车间）→ 正常评分。
+- `competitor_reason` 写简短事实与 URL（不用整段摘原文）。
 
-### 第 1 步：读七类页面，记录读了哪些
+## 4. 五维 `dims`（整数或 `"unknown"`）
+五个键及满分：`manufacturing_demand`(30)、`outsourcing_likelihood`(25)、`process_capability_fit`(20)、`scale_and_repeatability`(15)、`contactability`(10)。详细锚点按需读 `references/scoring_rubric.md`。
+- **严格类型**：只给 `0..满分` 的整数或字符串 `"unknown"`；工具拒绝 `"abc"`、小数、负数或超上限（不会按残缺分硬算）。
+- **`contactability` 默认给数值**：既然已查 Contact 页，按公开联系渠道打分——具名负责人/创始人邮箱或对应职位 LinkedIn 8–10，通用 `info@/sales@` 5–7，仅表单 2–4，完全无公开方式 0–1；只有全网渠道都没查到才 `"unknown"`（避免卡在待筛选又进不了 S4）。
+- 其他维度查不到证据写 `"unknown"`（不按 0 分；工具自动留待筛选并进今日复核队列）。
+- 补充字段：`main_business`（一句话主营，回填进线索供确认卡用）、`employees`、`competitor_reason`、`pages_checked/unreachable`、`component_opportunities`（`[{component_name, fit_level: high|medium|low|unknown}]`）、`custom_part_demand_evidence`、`outsourcing_signal`、`capability_gap`、`hook`（事实→需求→能力 ≤2 句）、`hook_source_url`、`rationale`。`cert_gate` 用场景值或客户官网明确门槛值（工具同步写 `iso_requirement`）。
 
-| 页面 | 判断什么 | 证据 `page` |
-|---|---|---|
-| About us | 主营、成立年份、规模、自有工厂 | `about` |
-| Products | 有无具名产品系列、是否含金属件、是否按图定制 | `products` |
-| Applications | 产品用在什么设备/场景 | `applications` |
-| Manufacturing | 有无自有机加工、是否外购 | `manufacturing` |
-| Supplier / Procurement | 供应商招募、采购岗位 | `supplier` |
-| Contact | 所在国、联系人线索 | `contact` |
-| Careers | 在招采购/工程/供应链/NPI 岗位 | `careers` |
+## 5. `email_brief`（固定 6 字段，A/B 必填非空）
+`their_product, part_hypothesis, buying_context, yongsheng_proof, hook, hook_source_url` 六个键全写真实非空字符串（`email_brief` 结构详见 `references/scoring_rubric.md`）。
+- `part_hypothesis` 用推导口吻写零件/材质/规格机会；`yongsheng_proof` 从 `proofs` 选并带限定（±0.005 mm 写定位精度+按图确认公差、Ra 0.4 限 small turned parts、**不写任何认证名**）；`hook_source_url` 必须是真实页面 URL。
+- `apply-evaluations` 会强制：结果达 A/B（`prioritize/qualify`）时若 6 字段缺一则整批拒绝（`email_brief_incomplete_for_ab`）。若信息不足写不出可靠 brief，把对应无证据维度标 `unknown` 先走人工复核，不要编 URL。
 
-- 记录 `pages_checked`（读到并用于判断的）与 `pages_unreachable`（打不开/JS 空壳/403）。
-- 每条 `evidence`：`{"claim": 一句话, "source_url": 链接, "source_type": 枚举, "confidence": high|medium|low, "page": 类型}`；`source_type` 取 `official_website / careers_page / supplier_page / crowdfunding / trade_show / directory / linkedin / news / app_store / other`。
-- **不要只看标题/首页就下结论**；页面打不开才降级（用领英/目录补充，`evidence` 注明「信息源有限」并进 `pages_unreachable`）。
-- 原文不粘贴；每家只保留 ≤6 条 evidence。
-
-### 第 2 步：客户类型分类（`kb rules --set buyers`）
-
-`account_segment` 五选一：`direct_buyer`（产品 OEM/自有品牌/设备制造商/DTC 品牌）、`potential_buyer`（Tier1/2、private label、合同制造商，需查准入）、`channel_partner`（分销/进口，有自有品牌才优先）、`competitor`（主营对外加工服务）、`unknown`（信息不足）。
-同时回填模板口径 `upstream_role`（终端品牌方 / OEM/ODM工厂 / 模块集成商 / 产品开发公司 / Tier1供应商 / Tier2供应商 / 合同制造商 / 分销商/贸易商 / 纯机加工厂 / 其他）。
-
-### 第 3 步：同行判定（读 `references/competitor_filter.md`）
-
-看三件事：① 主营（首屏/About 把什么放最前）；② 产品页有无具名产品系列；③ 文案说 `we machine parts for…` 还是 `our products are used in…`。
-- `competitor` → `competitor_flag=true`，`competitor_reason` 引官网原文，`decision=exclude`，不进联系人挖掘。
-- `not_competitor` → 有自用 CNC 线的产品公司照常评分。
-- `suspected`（产品+加工并重、主次不清）→ `competitor_flag=true`，`decision=needs_manual_review`，不排除也不进 A/B 档。
-
-### 第 4 步：五维打分（读 `references/scoring_rubric.md`）
-
-| 维度 | 满分 | 判断 |
-|---|---|---|
-| `manufacturing_demand` | 30 | 对方产品是否可能需要非标精密金属件（按图定制） |
-| `outsourcing_likelihood` | 25 | 外购信号：招聘采购/供应链/NPI、供应商页、众筹量产、无自有工厂、多 SKU |
-| `process_capability_fit` | 20 | 材料/工艺/精度/批量是否落在甬升能力内（对照 `capability_match.md`） |
-| `scale_and_repeatability` | 15 | 多产品线、复购、持续生产；>200 人降档 |
-| `contactability` | 10 | 公开渠道能否找到相关商务联系人（未调研可记 unknown，由联系人阶段补） |
-
-- 每个维度给 **分数或 `"unknown"`** + 一句依据（对应 evidence）。
-- 打分后**必须**调用工具，以工具输出为准：
-```bash
-python tools/yslg.py score --input subscores.json
-# {"lead_id":"LEAD-20261220-001","competitor":"not_competitor","cert_gate":"无强制认证",
-#  "dims":{"manufacturing_demand":26,"outsourcing_likelihood":18,"process_capability_fit":16,
-#          "scale_and_repeatability":10,"contactability":6},"evidence_count":4}
-```
-工具返回 `total_score`、`grade`、`tier`、`decision`、`recommended_status`、`unknown_dimensions`、`flags` —— 原样写回线索，**不自行改档**。
-
-### 第 5 步：写切入点与 `email_brief`
-
-- `hook` = 对方一个具体事实 → 需求推导 → 我方能力指标，≤2 句；同时记 `hook_source_url`。
-- `email_brief`（交给 cold-email-writer，5 个字段，不写邮件）：
-```json
-{"their_product":"T6 forged wheel line with multi-fitment hub bores","part_hypothesis":"hub-centric spacers & adapters in 6061/7075, small batches per fitment",
- "buying_context":"Careers 页在招 Sourcing Manager；多 SKU 多配色","yongsheng_proof":"8 machining centers ±0.005 mm positioning accuracy, 100% CMM inspection",
- "hook":"multi-fitment wheels need several spacer sizes in small batches","hook_source_url":"https://www.acmewheel.com/products"}
-```
-
-### 第 6 步：写回线索库
-
-```bash
-python tools/yslg.py crm update-lead LEAD-20261220-001 eval.json     # 覆盖评估字段
-python tools/yslg.py crm status LEAD-20261220-001 --to 已评估-入围    # 或 已评估-剔除 / 保持待筛选（needs_manual_review）
-```
-`eval.json` 至少含：`account_segment`、`upstream_role`、`main_business`、`employees`、`competitor_flag`、`competitor_reason`、`pages_checked`、`pages_unreachable`、`score_components`、`total_score`、`fit_score`、`grade`、`tier`、`decision`、`component_opportunities`、`custom_part_demand_evidence`、`outsourcing_signal`、`capability_gap`、`hook`、`hook_source_url`、`email_brief`、`rationale`、`iso_requirement`、`evidence`（合并原 evidence）、`demand_evidence`。
-
-## 输出示例（单家）
-
-```json
-{"lead_id":"LEAD-20261220-001","account_segment":"direct_buyer","upstream_role":"终端品牌方",
- "competitor_flag":false,"competitor_reason":null,"pages_checked":["about","products","careers","contact"],"pages_unreachable":[],
- "score_components":{"manufacturing_demand":26,"outsourcing_likelihood":18,"process_capability_fit":16,"scale_and_repeatability":10,"contactability":6},
- "total_score":76,"grade":"B","tier":"B","decision":"qualify","recommended_status":"已评估-入围",
- "component_opportunities":[{"component_name":"hub-centric spacer / wheel adapter","fit_level":"high"}],
- "custom_part_demand_evidence":"Products 页列出多孔距 spacer 与 adapter 系列，按车型适配",
- "outsourcing_signal":"Careers 页在招 Sourcing Manager","capability_gap":[],
- "hook":"T6 forged line 按车型多孔距适配，需要多品种小批量垫片","hook_source_url":"https://www.acmewheel.com/careers",
- "email_brief":{"their_product":"...","part_hypothesis":"...","buying_context":"...","yongsheng_proof":"...","hook":"...","hook_source_url":"..."},
- "rationale":"需求与能力匹配，外购信号明确，规模适中",
- "evidence":[{"claim":"产品含锻造轮毂与适配垫片","source_url":"https://www.acmewheel.com/products","source_type":"official_website","confidence":"high","page":"products"}]}
-```
-
-## 质量红线
-
-- 无 `evidence` 不得评分；`claim` 必须能对应 `source_url`。
-- 确认同行一律排除；疑似同行不进 A/B 档。
-- 高认证门槛（ISO13485/IATF16949/AS9100/HAF601）最高 B、标「需用户确认」（工具会自动处理）。
-- 不得把「查不到」写成「不匹配」：要么给分 + 依据，要么写 `unknown`。
-- 切入点必须基于对方页面上的具体事实，不编造。
-- 档位/决策与 `score` 输出不一致 → 以工具为准，重跑。
-- 需要用户判断时（`needs_manual_review` / 疑似同行 / 高认证门槛），清单每行必须带**公司名、官网、档位/分数、待判断的维度或理由**；不得只给 `lead_id` 或只写「信息不足」。
-
-## 失败处理
-
-| 情况 | 处理 |
-|---|---|
-| 官网打不开 | 用领英/目录评估，`pages_unreachable` 记录，`evidence` 注明信息源有限 |
-| 信息太少无法判断 | 相关维度记 `unknown` → 工具返回 `needs_manual_review` |
-| 规模明显过大（>200 人） | 仍记录，规模维度低分，tools 输出 B/C，备注「产能不完全匹配」 |
-| 疑似同行不确定 | `competitor:"suspected"` → `needs_manual_review`，交用户 |
-| 页面信息矛盾 | 以官方页面为准，矛盾点写 `rationale` |
+## 6. 工具结果路由（`apply-evaluations` 自动执行）
+- `prioritize/qualify`（A/B 无 hold）→ `已评估-入围`（下一动作挖联系人，今天到期）。
+- `needs_manual_review`（含高认证未批、`suspected`、维度 unknown）和 `nurture`（C 档）→ 留 `待筛选` 并生成具体 `next_action` + 今日复核任务。
+- `exclude/low_priority` → `已评估-剔除`（无跟进任务）。
+- 高认证 hold 经用户批准 → 总控 `$Y crm approve-hold <lead_id> cert_gate`；疑似同行核实后由总控重新对该 `lead_id` 调 `apply-evaluations`（仍在 `待筛选` 可直接重评）。
+- 汇报需人工判断项时带**公司名+官网+档位/原因**，不只贴 `lead_id`。

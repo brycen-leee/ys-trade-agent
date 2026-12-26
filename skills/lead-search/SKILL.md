@@ -1,81 +1,43 @@
 ---
 name: lead-search
-description: 按已自检建档的关键词矩阵执行 Google、展会名录、众筹平台、行业目录搜索，每批 5 家采集候选公司，只抽约定字段、丢弃网页原文；排除平台站与加工服务商，按域名查重后写入线索库。当用户说「开始搜索」「采集一批公司」「补搜」「线索不够，再找一些」或要把关键词变成公司名单时使用。无联网搜索能力时必须停下说明，不得凭记忆编造公司。
+description: 线索搜索采集（v3.1）。按已自检关键词矩阵搜索产品公司、排除平台店与加工同行、提取证据并去重入库。
+agent_created: true
 ---
 
-# 线索搜索采集（lead-search v3.0）
+# 线索搜索采集（lead-search v3.1）
 
-> **包路径 `$PACK`**：`D:/CNC_Foreign_Trade/外贸获客Agent技能包_v3.0`（包移动后只改这一处）。在 `$PACK` 下执行 `python tools/yslg.py ...`；若本技能是安装到 `~/.workbuddy/skills/` 的副本，用绝对路径 `python "D:/CNC_Foreign_Trade/外贸获客Agent技能包_v3.0/tools/yslg.py" ...`（工具自动以包目录为家，与当前目录无关）。
+> `$Y` = `python "D:/CNC_Foreign_Trade/ys-trade-agent/tools/yslg.py"`。只做发现与初筛，不评分、不挖邮箱。
 
-用最低上下文成本找到「可能买我们零件的公司」，每条都可溯源、可入库。**只做发现与初筛，不评分、不找联系人。**
+## 0. 执行模式（先分清）
+- **子代理模式**：只返回 `{"candidates":[...], "query_stats":[...], "notes":"..."}` JSON（**不给 `lead_id/status`、绝不跑 CRM 写命令**），由总控写库。
+- **直接模式**：你自己串行执行第 4 步 `crm add-lead` 入库并回填 `lead_id`。
 
-## 输入
+## 1. 搜索与省 token
+1. 先确认有搜索/联网工具（WorkBuddy `WebSearch`、Hermes `web_search`、或浏览器搜索）。无联网能力立即停止并回复：
+   `当前环境无法联网搜索。请把 Google 搜索结果、展会参展商名单或公司清单发我，我来整理、去重并进入评估。`
+2. **搜索 API 优先**：`WebSearch` 设 `count=6–8` 或 `web_search(query=..., limit=8)`；只有 JS/点击详情才用浏览器。正文核验限长：Hermes `web_extract(urls=[...≤5], char_limit=2000)`；`WebFetch` prompt 限定「只抽主营产品/金属件/规模要点 ≤200 字，不贴原文」。
+3. **页码如实写**：用 API `limit` 时无真实 Google 页码，不要伪装 `@p2`；写原 `query` 或 `@top8`（只有真实分页才写 `@p2`）。复盘聚合会自动剥离 `@p数字`。
+4. 每子代理领 2–4 组矩阵 `query` 原文（排除词已在 query 内）；单市场一轮 ≤20 组查询，首批 ≤50 家去重后新公司。候选不足换 `identity` 词/相邻客户类型，连续 2 轮 <10 家回 S1 调词或换地区，不降质凑数。
 
-| 字段 | 来源 | 说明 |
-|---|---|---|
-| `keyword_matrix` | campaign-brief 自检建档（`matrix_self_check` 非空；未自检计划的线索会被 `crm add-lead` 拒绝） | 8–12 组 query + negative |
-| `campaign_id`、`region_target`、`scenario_code` | campaign-brief | 入库用 |
-| 场景 `channels` / `fairs` | `kb scenario CODE --short` | 决定去 Google / 展会名录 / 众筹 / 目录 |
+## 2. 初筛排除规则
+- **排除 B2B 平台/商品页**：Alibaba、Made-in-China、1688、AliExpress、DHgate 店铺/商品页、Amazon/eBay 商品详情页；黄页目录只作跳板，查到公司官网后 `website/domain` 用**公司自身域名**。
+- **保留 Shopify/独立站品牌**：用 Shopify 建站的自有品牌 DTC 官网**是目标客户**（旧版「含 shopify 跳过」已废止），不要把独立品牌站当平台店排掉。
+- **明显同行跳过**：标题/首屏主营 `CNC machining service / machine shop / contract machining / precision machining supplier` → 跳过计入同行数。有自用 CNC 但主营卖产品的保留。
+- **疑似同行保留**：产品+加工并重 → 保留，`competitor_hint="suspected"`（枚举 `none/suspected/competitor`），交 S3 判定。
+- **超大厂**：明显大型跨国集团（规模远超中小批承接）只记名不深挖，优先中小品牌/OEM。
 
-## 步骤
+## 3. 候选 12 字段与 `source_channel` 映射
+每家输出：`company_name, domain(小写去www/协议), website, country, one_liner(一句话主营产品), customer_type_guess, metal_part_signal(具体金属件线索), query_used, lead_source_url, source_channel, evidence`（1–2 条，每项含 `claim, source_url, source_type` 取 `search_snippet` 或 `official_website`）；可选 `country_iso2, batch_no(整数), query_source_row, notes`。
 
-### 第 0 步：能力预检
-不能联网时立即停：
-```
-当前环境无法联网搜索。请把 Google 搜索结果、展会参展商名单或公司清单发我，我来整理、去重并进入评估。
-```
-不得凭记忆生成公司名或链接。
+`source_channel` **必须用中文枚举**（矩阵 `source` → 入库值）：
+`Google`→`Google搜索`（地图用 `Google Maps`）、`展会名录`→`展会名录`、`众筹平台`→`众筹平台`、`LinkedIn`→`LinkedIn`、`海关数据`→`海关数据`、`App Store`→`App Store`；行业目录按平台取 `Europages/Kompass/ThomasNet` 或 `行业目录`。
 
-### 第 1 步：逐词搜索
-- 每个词看前 3 页；第 1 页头部大厂只记名字不深挖；**第 2–4 页的中小公司是主力**。
-- 结果被平台站淹没 → 追加 `-site:alibaba.com -site:made-in-china.com` 重搜一次（不改主 query）。
-- 记录每个词的产出：命中几家、同行几家、零结果（供复盘关键词效率）。
+## 4. 总控/直接模式入库
+把返回的候选数组转为 `add-lead` 输入（单对象或数组，支持一批原子写入）：
+- 补 `campaign_id`（必须已 `add-campaign` 自检的真实计划；伪造 `campaign_id` 工具拒收）、`main_business = one_liner`（确认卡概况必需）。
+- 合并线索备注：`notes` 写入 `metal_part_signal` 与 `疑似同行-待核实`；有具体金属件事实可写 `demand_evidence:"潜在匹配"`（只能写 `已核实事实/强采购信号/采购信号/潜在匹配` 四值之一，不写 `"待核实"` 或句子）。
+- 入库命令：`$Y crm add-lead batch.json`（或经 stdin 传数组）。返回 `{count, items:[{lead_id,domain,...}], skipped:[{domain,reason}]}`；`skipped` 里的 `duplicate_domain / historical_duplicate / domain_suppressed` 属正常去重，不重试硬塞。整批 Schema 校验失败则整批未写入，修正后重跑即可。
+- 用 `items` 把 `lead_id` 回填到候选交 S3；每批一行汇报新增数、跳过数与主要跳过原因。
 
-### 第 2 步：每批 5 家，只抽 10 个字段（原文立即丢弃）
-
-`company_name`、`domain`、`website`、`country`、`one_liner`（一句话业务）、`customer_type_guess`、`metal_part_signal`（有无非标金属件迹象，写具体物）、`query_used`（含 `@p2`）、`lead_source_url`、`batch_no`
-
-每批结束一行进度：`【批次】2/6 已采集 10 家，去重后 9 家`。
-不粘贴、不复述网页原文。
-
-### 第 3 步：排除与查重
-- **平台站**：域名含 alibaba / made-in-china / 1688 / amazon / aliexpress / ebay / shopify 店铺 → 跳过。
-- **明显同行**：标题或简介明说主营 `CNC machining service / machine shop / precision machining supplier / contract machining` → 跳过，计入该词「同行数」。
-- **疑似同行**（产品+加工并重）→ 保留，`notes` 标 `疑似同行-待核实`，交评估判定。
-- **查重**（必做）：`python tools/yslg.py crm dedupe <domain>` → `new` 才继续；`existing`/`historical` 跳过。
-
-### 第 4 步：写入线索库
-```bash
-python tools/yslg.py crm add-lead batch_01.json
-```
-每批一个 JSON 数组或多文件逐个；`add-lead` 要求字段：
-`campaign_id`、`company_name`、`domain`、`country`、`source_channel`、`query_used`、`lead_source_url`、`evidence`（首见页一句话 + 链接，`source_type:"search_snippet"` 或 `"official_website"`，`confidence:"low"`）；可选 `website`、`region_state`、`main_business`(=one_liner)、`upstream_role`(=customer_type_guess)、`notes`(`metal_signal: ...`、`疑似同行-待核实`)、`batch_no`、`query_source_row`（如 `APP-HUB-002#identity`）、`demand_evidence:"待核实"`。
-工具返回 `lead_id`、`status=待筛选`；重名域名会被拒。
-
-### 第 5 步：数量控制
-- 单轮每市场 ≤20 组查询，首批 ≤50 家。
-- 候选 <10 家 → 追加变体词（换 identity/signal 词、换渠道），不降质凑数；连续 2 轮不足 → 回 campaign-brief 改矩阵。
-
-## 输出（候选，交接给 lead-evaluator）
-
-```json
-{"lead_id":"LEAD-20261220-001","campaign_id":"CAM-DE-HUB-01","company_name":"Acme Wheel GmbH","domain":"acmewheel.de","website":"https://www.acmewheel.de","country":"Germany","one_liner":"Forged wheels and hub-centric spacers for tuning shops","customer_type_guess":"终端品牌方","metal_part_signal":"自述 spacer 产品线为铝 CNC 件","query_used":"(\"wheel spacer\" OR \"wheel adapter\") (brand OR manufacturer) sourcing Germany @p2","lead_source_url":"https://www.acmewheel.de/products","dedup_status":"唯一","batch_no":1,"status":"待筛选"}
-```
-
-## 质量红线
-
-- 每条必须有 `lead_source_url`；没有链接的线索作废。
-- 不编造公司名、域名、国家、业务描述；不整段粘贴网页。
-- 同一轮内同一公司只出现一次；`crm dedupe` 未做不得入库。
-- 头部大厂（员工规模远超我方承接）只记录不评估。
-- 入库后不手改 `data/leads.jsonl`。
-
-## 失败处理
-
-| 情况 | 处理 |
-|---|---|
-| 无法联网 | 停止，请用户提供名单/搜索结果 |
-| 某词全是同行 | 记 `wasted_candidate`（写进批次日志），复盘交 curator 标废弃 |
-| 平台站占多数 | 加 `-site:` 重搜一次，仍不行换词 |
-| 网站打不开 | 仍记域名与首见链接，交评估降级 |
-| 候选不足 | 追加变体；2 轮不足回 campaign-brief |
+## 红线
+- 无 `lead_source_url` 或 `evidence` 不入库；不凭记忆编造公司名、域名、国家或业务；不手改 `data/leads.jsonl`。

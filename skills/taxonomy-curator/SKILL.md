@@ -1,108 +1,57 @@
 ---
 name: taxonomy-curator
-description: 维护获客知识库：把每轮复盘的命中词、废弃词、新零件、新场景、认证门槛变化写成结构化补丁（data/patches.jsonl），月度经用户批准后并入 knowledge/ 并升版。当用户说「复盘类目」「这个词没用」「把这个零件加进类目」「类目升版」「更新场景库」时使用。这是独立的知识维护技能，不在每轮获客流程里自动执行；补丁必须附证据，不凭空建类。
+description: 知识库与类目经验维护（v3.1，非每轮运行）。复盘产出补丁提案，经用户批准后由工具原子合并knowledge。
+agent_created: true
 ---
 
-# 类目与知识维护（taxonomy-curator v3.0）
+# 类目与知识维护（taxonomy-curator v3.1）
 
-> **包路径 `$PACK`**：`D:/CNC_Foreign_Trade/外贸获客Agent技能包_v3.0`（包移动后只改这一处）。在 `$PACK` 下执行 `python tools/yslg.py ...`；若本技能是安装到 `~/.workbuddy/skills/` 的副本，用绝对路径 `python "D:/CNC_Foreign_Trade/外贸获客Agent技能包_v3.0/tools/yslg.py" ...`（工具自动以包目录为家，与当前目录无关）。
+> `$Y` = `python "D:/CNC_Foreign_Trade/ys-trade-agent/tools/yslg.py"`。
+> 独立按需运行（周/月复盘后或用户点名），日常获客 S1–S6 不加载。六类补丁的精确字段规则与 `add_scenario` 30 字段见 `references/patch_format.md`（写提案前读一次即可）。
 
-让知识库成为「活的经验库」而不是一次性分类表。**只在周复盘 / 月度升版 / 用户点名时运行**，日常获客不加载本技能。
+## 1. 补丁生命周期（全程工具写，禁止手改文件）
 
-## 知识资产（`$PACK/knowledge/`）
+1. **提案**（LLM 生成补丁数组写 UTF-8 `proposals.json`）：
+   ```
+   $Y kb propose-patches proposals.json
+   ```
+   工具校验每条 `change_type / code / new_value / evidence`（关键词类自动跑 lint），自动分配唯一 `patch_id`（`PATCH-YYYYMMDD-NNN`），以 `status="pending_review"` 原子写入 `data/patches.jsonl`。**不改 `knowledge/` 任何文件。** 校验失败整批拒绝，不产生半截记录。
+2. **用户批准**：把提案表展示给用户后停下。用户明确批准具体编号后运行：
+   ```
+   $Y kb approve-patches --ids PATCH-...001,PATCH-...003 --approved-by "<批准人>"
+   ```
+   只把指定补丁状态改为 `approved`，仍不改 `knowledge/`。
+3. **预演与原子合并**：
+   ```
+   $Y kb apply-patches --ids PATCH-...001          # dry-run 预览（不写盘；不带 --apply 可预览 approved/pending_review）
+   $Y kb apply-patches --apply --approved-by "<批准人>" --ids PATCH-...001
+   ```
+   - `--apply` 默认只合并 `approved` 补丁（不给 `--ids` 时合并全部 `approved`），必须给 `--approved-by`。工具检查全局不变量（场景码唯一、`l1/l2` 有效、30 字段齐），先备份 3 个知识文件和 `patches.jsonl` 到 `data/backups/kb-<时间戳>/`，再原子写入知识文件并把对应补丁标为 `applied`（带 `applied_at`）。`applied` 不会重复合并。
 
-| 文件 | 内容 | 读取方式（禁止整读） |
+## 2. 证据输入与采集（不整读知识库/线索表）
+- 复盘：`$Y crm review [--campaign <ID>]`（拿漏斗、`sent_to_replied`、`wasted_keywords`、`overdue_a_details`）。
+- 场景现状：`$Y kb scenario <CODE> --short`；改词先自测 `$Y lint terms --query "<新 base_query>"`。
+- 需要词级线索归因时：写一个短 Python 临时脚本在本地聚合 `leads.jsonl` 的 `query_used`（剥离 `@p\d+`）、`grade`、`status`，只把 **≤30 行聚合结果**打印进上下文，不整表 `Read/cat`。
+- 新场景候选先看 `$Y kb pack "<关键词>"` 是否真能归进现有场景（**能归进就不新建场景码**）。
+
+## 3. 六类补丁触发与一句话结构（细则以 `patch_format.md` 为准）
+
+| `change_type` | 触发条件 | `field` / `new_value` 摘要 |
 |---|---|---|
-| `market_taxonomy.json` | 23 个 L1 → 67 个 L2 → L3 场景码（仅分类树与别名） | `kb resolve "<词>"` |
-| `acquisition_index.jsonl` | 84 个场景的获客规则（tier、buyers、titles、product_terms、base_query、negatives、regions…） | `kb scenario CODE --short`、`kb terms CODE --region R` |
-| `component_catalog.json` | 场景 → 零件形状 / 零件名 | `kb scenario CODE --short`（返回 parts） |
-| `company_profile.json` | 甬升能力与表述红线 | `kb profile --section ...` |
-| `search_rules.json` / `buyer_profiles.json` | 关键词卫生规则 / 买家角色与同行信号 | `kb rules --set search|buyers` |
+| `update_search_template` | `base_query` 连续两轮同行 >50% 或零有效产出 | `field="base_query"`，`new_value` 新查询串（过 lint） |
+| `deprecate_keyword` | 单词连续 2 轮零入围/高同行干扰 | `field="negatives"` 给排除词（自动拼进 base_query 生效）；或 `field="product_terms"` 移除词（**该词不得在 base_query 里**，先改模板再移） |
+| `downgrade_tier` | 连续两轮 0 入围或 0 回复且样本 ≥10 | `field="tier"`，只能降档（S>A>B>C>D），不能升 |
+| `update_cert_gate` | 官网/客户邮件明确要求或确认取消认证 | `field="cert_gate"`，`new_value` 为 9 个认证枚举之一，`evidence` 附链接 |
+| `add_component` | 新零件名未被该场景覆盖 | `field="parts"`（或 `shapes`），`new_value` 为词或数组（工具同步 catalog 与 `parts_zh`） |
+| `add_scenario` | 现有 L3 归不进的新客户群（≥3 家同类，或 1 客户+1 行业证据） | 外层 `code` 为新码（不与现有重复），`field="scenario"`，`new_value` 为新场景对象（必填 `name/l1/l2/base_query/product_terms`；`l2` 必须属于 `l1`） |
 
-补丁与版本记录存放在 `$PACK/data/patches.jsonl`（只追加）。
+## 4. 工作流（给用户看的汇报格式）
+1. 跑 `propose-patches` 后输出补丁表：`patch_id | change_type | code | 变更内容摘要 | 证据 | lint`；明确写「当前均为 pending_review，**尚未修改知识库**，请确认批准哪几条」，并停轮。
+2. 用户批准后执行 `approve-patches` → `apply-patches`（先 dry-run 再 `--apply`）→ 轻量回归：
+   - `$Y kb pack "<新场景或改动场景词>" --region Germany` 能命中目标场景；
+   - `$Y kb scenario <CODE> --short` 与 `$Y kb terms <CODE> --region Germany` 返回正常。
+3. 汇报版本号与已应用 `patch_id`、备份目录路径，并提示用户 git 提交知识库变更。
 
-## 输入
-
-| 字段 | 来源 | 说明 |
-|---|---|---|
-| `funnel` / `conversion_pct` / `wasted_keywords` | `python tools/yslg.py crm review --campaign CAM-…` | 本轮漏斗与零入围关键词 |
-| 线索明细 | `data/leads.jsonl`（只筛 `query_used`、`scenario_code`、`grade`、`status`、`lost_reason`） | 用于归因，不整表复述 |
-| 新证据 | 搜索/评估过程 | 客户官网原文、询盘、图纸沟通里的新零件表述、认证要求 |
-| 当前场景 | `kb scenario CODE --short` | 补丁的 `old_value` 来源 |
-
-## 步骤
-
-### 第 1 步：汇总四类证据（只保留聚合与少量代表例）
-
-| 证据 | 取法 | 用途 |
-|---|---|---|
-| 命中词 | `leads.jsonl` 中 `grade in A/B` 的 `query_used` 计数 | 标 `hit`，提升场景排序/变体 |
-| 废弃词 | `crm review` 的 `wasted_keywords`（≥3 线索 0 入围）；或连续 2 轮搜出同行占比 >50% / 零结果 | 标 `deprecated` |
-| 新零件 | 评估 `component_opportunities` 中现有 `parts_zh`/`shapes` 未覆盖的零件名 | `add_component` |
-| 新场景 | 现有 L3 归不进的客户（≥3 家同类，或 1 家 + 1 条行业搜索证据） | `add_scenario`（待评审） |
-| 认证门槛变化 | 客户邮件/官网明确要求的认证 | `update_cert_gate` |
-
-### 第 2 步：判断变更类型（六选一）
-
-| `change_type` | 触发条件 | `field` 示例 |
-|---|---|---|
-| `update_search_template` | 某场景 `base_query` 连续带来同行或零结果 | `base_query` |
-| `deprecate_keyword` | 单词连续 2 轮无效 | `negatives` 或 `product_terms` |
-| `downgrade_tier` | 场景连续两轮 0 入围或回复率为 0 | `tier` |
-| `add_component` | 出现新的零件表述 | `parts_zh` / `shapes` |
-| `update_cert_gate` | 客户明确要求某认证 | `cert_gate` |
-| `add_scenario` | 新客户类型无法归入现有 L3 | 新场景整条（`new_value` 为对象） |
-
-### 第 3 步：校验补丁再写入
-
-1. 改关键词类的补丁，先用工具验证新查询：`python tools/yslg.py lint terms --query "<new base_query>"`（必须 `ok:true`，否则含同行词或缺排除词）。
-2. 把补丁写入/追加到 `data/patches.jsonl`（一行一个 JSON，`status:"pending_review"`），并在汇报里给出补丁表。
-3. **不直接改 `knowledge/`**：等用户批准（月度升版或点名批准）后再合并。
-
-### 第 4 步：月度升版（仅用户要求时）
-
-1. 只合并 `status=approved` 的补丁；`applied=false` 的不要重复合并。
-2. 逐条落到对应文件：
-   - `update_search_template` / `downgrade_tier` / `update_cert_gate` / `deprecate_keyword` → 改 `acquisition_index.jsonl` 对应 `code` 行的 `base_query` / `tier` / `cert_gate` / `negatives`（或 `product_terms`）；`status` 由 `untested` 可视情况保留，`runs` 记录轮次。
-   - `add_component` → 追加到 `component_catalog.json` 的 `by_scenario[code].parts` 或 `shapes`（去重）。
-   - `add_scenario` → 在 `acquisition_index.jsonl` 追加新行（新 `code` 不得与现有重复），并在 `market_taxonomy.json` 对应 L2 的 `scenarios` 里挂上新码；如所属 L2 不存在，先新增 L2 并更新 `meta.counts`。
-3. 每合并一条把补丁的 `status` 改为 `applied`、`applied_at` 填日期（`patches.jsonl` 行内更新）。
-4. 更新 `market_taxonomy.json` 的 `meta.version`（如 `v3.0` → `v3.1`）与 `meta.counts`。
-5. 验证：`kb resolve` 新场景关键词应能命中；`kb scenario <code> --short`、`kb terms <code>` 返回正常；`kb profile --section summary` 正常。
-6. 记录版本说明：`from`、`to`、`changes`、`summary`、`date`。
-
-## 输出（`taxonomy_patch` + `version_note`）
-
-```json
-{
-  "taxonomy_patch": [
-    {"change_type": "update_search_template", "code": "APP-AUTO-002", "field": "base_query",
-     "old_value": "\"wheel hub manufacturer\"", "new_value": "(\"wheel spacer\" OR \"hub-centric spacer\") (brand OR \"forged wheel\") -alibaba -\"machine shop\" -\"CNC machining services\"",
-     "evidence": "CAM-US-HUB-02 第 1 轮：该词 8 条线索 0 入围，同行占比 60%；lint terms ok", "status": "pending_review"},
-    {"change_type": "deprecate_keyword", "code": "APP-AUTO-002", "field": "negatives",
-     "old_value": null, "new_value": "-\"wheel hub manufacturer\"", "evidence": "连续 2 轮无效", "status": "pending_review"},
-    {"change_type": "add_component", "code": "APP-MIC-001", "field": "parts",
-     "old_value": null, "new_value": "microphone grille ring", "evidence": "LEAD-20261220-004 询盘图纸", "status": "pending_review"}
-  ],
-  "version_note": {"from": "v3.0", "to": "v3.1", "changes": 3, "summary": "替换 1 个同行词，新增 1 个零件表述"}
-}
-```
-
-## 质量红线
-
-- 新增场景必须有客户证据或搜索证据，不得凭空建类；编码只增不改。
-- 认证门槛变更必须附来源（客户邮件、官网、行业规范链接）。
-- 不删除历史数据，只标「废弃」/降档。
-- 补丁只描述变更，不重写整份文件；`knowledge/` 只在用户批准后由本技能合并。
-- 证据不足 → `status:"needs_more_evidence"`，不升版。
-- 补丁写库前校验关键词（`lint terms`），不得把同行词引入 `base_query`。
-
-## 失败处理
-
-| 情况 | 处理 |
-|---|---|
-| 无法判断归哪个 L3 | 新建「待归类」场景草稿（`status:"needs_more_evidence"`），不硬塞 |
-| 同一零件对应多个场景 | 允许多对多；主场景 `add_component`，其余记 `notes` |
-| 场景编码与线索库不一致 | 以 `knowledge/acquisition_index.jsonl` 的 `code` 为准（`l3_code` 只作旧版映射） |
-| 补丁与已合并补丁冲突 | 保留最新值，旧值进 `evidence` / `version_note` |
-| `patches.jsonl` 写入失败 | 报告未写入的补丁内容，不重复追加；先读文件尾部确认 |
+## 红线
+- 补丁必须有可追溯证据；不凭空造场景、不借降档命令升档、不把同行词写进阳性查询。
+- 不手改 `knowledge/*.json`、`acquisition_index.jsonl` 或 `patches.jsonl` 行内 `status`。

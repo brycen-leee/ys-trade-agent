@@ -1,92 +1,90 @@
-# 开发信写法与常见错误（v3.0）
+# 开发信写法与常见错误（v3.1）
 
-> 目标：让对方觉得「这家工厂研究过我们」，而不是「又一封群发邮件」。所有示例均通过 `yslg.py lint email` 与 `company_profile.json` 红线。
+> 目标：让对方觉得「这家工厂研究过我们的产品」，而不是又收到一封群发加工广告。下面「合格示例」与三封跟进示例均在 v3.1 测试中实测通过 `yslg.py lint email`（`ok:true` 且无 warning）。
 
-## 一、首封骨架（正文 ≤100 词）
+## 一、首封骨架（正文 ≤100 词，建议 80–95 词）
 
 ```
-Hi {FirstName},
+Hi {真实FirstName},
 
-{对方具体产品/系列 + 一个具体观察}                          ← 1 句，来自 email_brief.hook
-{我方对应能力 + 一个可核实指标（带限定）}                    ← 1 句，来自 yongsheng_proof
-{同类案例或工艺细节，写行业不点名客户}                        ← 1 句
-{低门槛请求：免费 DFM 反馈 / 按图报价}                        ← 1 句
+{对方具体产品/系列 + 一个具体观察}                          ← 1 句，来自 email_brief.hook / their_product
+{我方对应能力 + 一个可核实指标（带限定）}                    ← 1 句，来自 safe_proof_points + must_qualify
+{同类行业或工艺细节，写行业不点客户品牌}                      ← 1 句
+{低门槛请求：发图免费 DFM 反馈 / 按图确认可加工性与报价}      ← 1 句
 If this isn't relevant, just reply "no" and I won't follow up.
 
-（签名块默认留空：用户在邮箱客户端已设置统一签名，正文不要写 Best regards/姓名/电话/网站）
+（签名块默认留空：用户邮箱客户端已设统一签名）
 ```
+注意上面骨架里的花括号只是给你看的模板说明，**真正发出的草稿里绝不能出现任何花括号占位符**（lint 会报 `unfilled_placeholder`）。
 
-合格示例（正文 88 词，`lint email` 实测；签名留空）：
-
+### 合格示例（实测 88 词以内，`lint email` 零 warning）
+```json
+{
+  "subject": "CNC hub spacers for your T6 forged line",
+  "alt_subjects": ["Spacers & adapters for the T6 line", "Small-batch spacers for Acme Wheel"],
+  "body": "Hi John,\n\nSaw the T6 forged line on your site — multi-fitment wheels usually need several spacer sizes in small batches.\nWe run machining centers with ±0.005 mm positioning accuracy — final part tolerance is confirmed per drawing — and inspect every part on CMM.\nWe already machine custom flanges and wheel components for aftermarket applications.\nIf you send a drawing, I'll come back with a free DFM review for small-batch runs.\nIf this isn't relevant, just reply \"no\" and I won't follow up.",
+  "followups": [
+    {"day": 3, "body": "Quick add: we also run 6 automatic lathes for small precision parts with full CMM inspection. Useful if you need matching bushings or sleeves. Not relevant? Reply \"no\"."},
+    {"day": 7, "body": "Are you currently sourcing hub spacers or adapters for the T6 line? Send a drawing and I'll return a DFM note. Not interested? Reply \"no\"."},
+    {"day": 14, "body": "I'll close the loop here — happy to help whenever you need a second source for small-batch spacers. Not interested? Reply \"no\"."}
+  ]
+}
 ```
-Hi John,
+说明：
+- 上例能力句写 `8` 台还是 `35+` 台按事实选（`safe_proof_points` 有 `35+ CNC lathes + 8 CNC machining centers + 6 Japanese automatic lathes`，v3.1 用户已确认 6 台为走刀式，开发信英文写 `automatic lathes` 或组合句里的 `6 automatic lathes` 最稳妥，不写 Swiss-type）。
+- 原骨架里若写 `8 CNC machining centers` 也完全合规（`safe_proof_points` 单列有 8 台加工中心）。
 
-Saw the T6 forged line on your site — multi-fitment wheels usually need several spacer sizes in small batches.
-We run 8 CNC machining centers with ±0.005 mm positioning accuracy — final part tolerance is confirmed per drawing — and inspect every part on CMM.
-We already machine wheel hubs and adapters for aftermarket wheel brands.
-If you send a drawing, I'll come back with a free DFM review and a quote for 50–500 pcs.
-If this isn't relevant, just reply "no" and I won't follow up.
-```
+## 二、标题公式（≤60 字符）
 
-## 二、标题
+好标题 = `{对方产品/零件} + {具体点}`，首字母大写、不全大写、不含 `FREE`、不含 `!`。
 
-好标题 = 对方产品/零件 + 一个具体点，≤60 字符，首字母大写，不全大写。
-
-| 好 | 差 |
+| 好标题 | 差标题（lint 或规则会拦） |
 |---|---|
-| `CNC hub spacers for your T6 forged line` | `Precision CNC Machining Services` |
-| `Spacers & adapters for the T6 line` | `HIGH QUALITY CNC PARTS` |
-| `Small-batch CNC spacers for Acme Wheel Works` | `FREE QUOTE!!!` |
-| `Aluminum mic housings — small batches OK` | `Best CNC manufacturer in China` |
+| `CNC hub spacers for your T6 forged line` | `Precision CNC Machining Services`（群发服务广告感） |
+| `Spacers & adapters for the T6 line` | `HIGH QUALITY CNC PARTS`（全大写/套话） |
+| `Aluminum mic housings — small batches` | `FREE QUOTE!!!`（FREE + 感叹号触发垃圾过滤且 spam lint） |
 
-## 三、切入点（hook）写法
+## 三、切入点（hook）怎么写得不像 AI 套话
 
-公式：**对方具体事实 → 需求推导 → 我方对应能力**，≤2 句。
+公式：**对方具体事实 → 可能带来的零件/生产需求 → 我方对应能力**（≤2 句，事实有 `hook_source_url`）。
 
-| 类型 | 对方事实（证据页） | 写法 |
-|---|---|---|
-| 新品/新系列 | Products 页新系列、多配色/多型号（`products`） | `Saw the T6 forged line — multi-fitment wheels usually need several spacer sizes in small batches.` |
-| 招聘信号 | Careers 页在招 Sourcing / NPI / 供应链（`careers`） | `Noticed you're hiring a Sourcing Manager — if you're qualifying a second supplier for machined hubs...` |
-| 产品痛点 | 评论/页面提到间隙、装配、公差问题（`products`/`other`） | `Reviews mention gap issues on the center cap — tighter bore control usually fixes that.` |
-| 众筹量产 | Kickstarter/Indiegogo 量产交付（`crowdfunding`） | `Congrats on the campaign — moving from prototypes to 500+ units is usually where machined part consistency matters.` |
-| 认证门槛 | 行业强制认证（`products`/`supplier`） | 不主动承诺认证：`we can align with your supplier qualification process`。**不要写认证缩写** |
+| 场景 | 可用开场（示例，按实际公司改） |
+|---|---|
+| 多规格产品线 | `Saw the T6 forged line on your site — multi-fitment wheels usually need several spacer sizes in small batches.` |
+| 在招采购/NPI | `Noticed you're hiring for sourcing roles as the product line expands — could be a good moment to test a second machining source.` |
+| 官网新系列/众筹交付 | `Congrats on the new compact beauty device launch — aluminum housing fitment usually needs tight machining control on early runs.` |
+| 高认证门槛客户 | 不在信里提认证缩写，也不承诺持有认证：`we can align with your supplier qualification process`（并提前确认这家客户是否已获用户放行） |
 
 禁止的空泛开场：
-- `We are a professional CNC machining company with 20 years of experience.`
-- `We provide high quality products at competitive prices.`
-- `We are a leading manufacturer of CNC parts.`
+- `We are a professional CNC machining company with 20 years of experience.`（工厂自夸且 `20 years` 表述易踩 never_claim）
+- `We provide high quality products at competitive prices.`（触发 `high quality`）
+- `We are a leading manufacturer of CNC parts.`（触发 `leading manufacturer`）
 
-## 四、跟进序列
+## 四、跟进序列规则（day 3 / 7 / 14）
 
-| 时点 | 目的 | 示例写法（≤50 / 40 / 40 词） |
+1. **每封只加一个新信息点**（D3 补工艺/设备细节；D7 直接问是否寻源某零件；D14 礼貌收尾留门）。
+2. **词数硬上限**：D3 ≤50、D7 ≤40、D14 ≤40（工具逐封计数，超过报 `followup_too_long`）。
+3. **红线与首封一致**：跟进的正文同样过认证、±0.005 mm 公差、Ra 0.4、套话、占位符、HTML 检查。不要因为在正文末尾加 `— ISO certified` 而翻车。
+4. **退出句**：每封建议带简短退出句（上面示例 `Not relevant? Reply "no".` 或 `Not interested? Reply "no".`）。不带退出句只产生 `severity="warn"`（不阻断 `ok`），但为了提高送达合规建议清零 warning。
+5. **节奏与收尾**：首封 → +3 天发跟进1 → +7 天发跟进2 → +14 天发跟进3 → 跟进3 发出后再等 3 天宽限期，仍无回复由总控跑 `crm status <id> --to 已放弃 --reason 无回复`（不再第 14 天发完当天就判死）。
+
+## 五、常见错误 → 工具拦截码 → 正确改法
+
+| 错误写法 | 工具 issue 码 | 正确改法 |
 |---|---|---|
-| day 3 | 补一条新信息 | `Quick add: we also run 6 Japanese automatic lathes for Ø1–Ø32 mm turned parts, surface finish down to Ra 0.4 — useful if any spacers are small.` |
-| day 7 | 换角度，问寻源 | `Are you currently sourcing spacers or adapters for the T6 line? Send a drawing and I'll return a DFM note and price for 50–500 pcs.` |
-| day 14 | 礼貌收尾 | `I'll close the loop here — happy to be a second source whenever you need small-batch machined parts.` |
+| 102–105 词正文（旧版能混过） | `body_too_long`（v3.1 上限严格 100） | 删掉重复形容词，压到 ≤95 词 |
+| 留 `Hi {FirstName}` 忘了替换 | `unfilled_placeholder` | 填真实名字；无名字写 `Hi Purchasing team,` |
+| `holding ±0.005 mm` / `guaranteed ±0.005 mm` / `±0.005 mm tolerance` 无定位精度说明 | `tolerance_overclaim` | 只写 `positioning accuracy` + `final part tolerance ... per drawing` |
+| `Ra 0.4 finish for all parts` | `roughness_overclaim` | 写 `surface finish down to Ra 0.4 on small turned parts` 或干脆不提 Ra |
+| 正文或跟进里提 `ISO 9001`（哪怕说没有） | `unverified_certification_claim` | 删认证词，改说检验流程与配合资格审核 |
+| 跟进第 7 封写到 65 词 | `followup_too_long` | 压到 ≤40 词，一句话问寻源即可 |
+| `subject` 写 `FREE CNC quote!` 或超 60 字符 | `subject_spam_trigger` / `subject_too_long` | 用「零件+具体点」短标题 |
+| 没写首封退出句 | `no_opt_out_line`（v3.1 硬错误，非 warn） | 补 `If this isn't relevant, just reply "no" and I won't follow up.` |
 
-规则：每封只推进一个信息点；不催问「为什么没回」；跟进也带退出句；第 14 天后仍无回复 → crm-keeper 转「已放弃-无回复」。
+## 六、发送与合规边界（确认点②人工执行）
 
-## 五、常见错误 → 后果 → 改法
-
-| 错误 | 后果 | 改法（lint 对应项） |
-|---|---|---|
-| 通篇自我介绍 | 对方没兴趣 | 第一句必须写对方产品（人工检查） |
-| `holding ±0.005 mm` / `guaranteed` | 无法兑现 | 写 `positioning accuracy`+`final tolerance per drawing`（`tolerance_overclaim`） |
-| 提 ISO 9001/13485/IATF 16949/AS9100 | 合规风险 | 认证名一个都不写；改说检验流程与配合资格审核（`unverified_certification_claim`） |
-| 写 `sample in 5 days` / `3–5 days` | 交期无依据 | 删天数，改 `schedule confirmed with the quote` |
-| `Dear Sir/Madam` / `To whom it may concern` | 群发感 | `Hi {FirstName}` 或 `Hi {JobTitle} team`（`banned_phrase`） |
-| `world-class` / `high quality` / `leading manufacturer` | 套话 | 换成设备/检测具体数字（`banned_phrase`） |
-| 正文 >100 词、长段落 | 没人读完 | 每段 1 句，总分 → 分母压到 ≤100（`body_too_long`） |
-| HTML / 图片 / 附件 / 未填 `{{name}}` | 进垃圾箱或露馅 | 纯文本、无占位符（`html_in_body`、`unfilled_placeholder`） |
-| 主题全大写 / 带 `FREE!!!` | 触发垃圾过滤 | 按第二节公式重写（`subject_all_caps`） |
-| 没写退出句 | 合规与送达风险 | 末尾固定句（`no_opt_out_line`） |
-
-## 六、发送与节奏（人工执行）
-
-- 签名默认留空，由用户邮箱客户端统一追加；不要在正文里重复姓名/电话/网站。
-- 确认点②按 SKILL 的确认卡展示（`crm review-card`：公司官网/概况 + S1–S4 依据 + 联系人 + 草稿），不只贴正文。
-- 首封发出后第 3、7、14 天各一封跟进；发送时间按对方工作日上午。
-- 同一收件人 30 天内不重复发送相同内容。
-- 同一域名同时最多 1 封在途首封；每日发送量由用户控制，建议新域名从 ≤10 封/天起。
-- 连续 3 封无回复，第 14 天后停止 → `--to 已放弃 --reason 无回复`。
-- 回复到达 → 立即停序列，交总控走确认点 ③。
+1. `submit-review` 出确认卡 → 用户逐封确认（正文与收件人完全一致）→ `approve-email` 记批准凭据 → **用户在邮箱客户端手动发送** → `crm status --to 已发送`。
+2. 签名默认由邮箱客户端统一追加，不要在正文末尾重复粘贴一遍签名造成「双签名」。若用户明确让你写进正文，只用 `signature_presets` 真实预设并提醒核对发件邮箱。
+3. 同一收件人 30 天内不发相同正文（工具硬拦）；同一家公司同时只推进一个活跃开发线程（ playbook 建议同一域名同时最多 1 封在途首封，换联系人开新线程须用户知情）。
+4. 对方回 `"no"` 或表达拒绝/退订 → 立即用 `crm log-reply --type unsubscribe` 处理（自动停序列+加入 suppression），**不要走报价确认点**，也不要换个人重新发同样的信给退订人。退信（bounce）→ `crm log-reply --type bounce`。
+5. 新发送域名控制量：纯手动发送下也建议先从少量精准邮件起步（如每天 ≤10 封精写首封，按对方工作日上午发送），先观察退信率与回复质量，不靠群发堆量。

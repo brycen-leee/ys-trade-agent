@@ -1,9 +1,10 @@
 {
   "meta": {
     "name": "template_to_v3_mapping",
-    "version": "v3.0",
+    "version": "v3.1",
     "purpose": "把《Template-Concise》xlsx 的 78 个既有字段逐一映射到 v3 的实体字段，并列出 v3 新增字段；Agent 写 jsonl，xlsx 由 yslg.py crm export-xlsx 派生。",
-    "rule": "direct=同名直写；rename=改名列；derived=由联系人/活动事件派生；mapped=枚举需转换；v3 新增字段无对应列，建议在模板追加列（见 template_fields.json recommended_v3_delta）。"
+    "rule": "direct=同名直写；rename=改名列；derived=由联系人/活动事件派生；mapped=枚举需转换；v3 新增字段无对应列，建议在模板追加列（见 template_fields.json recommended_v3_delta）。",
+    "v3_1_note": "导出逻辑见 yslg.py crm export-xlsx：按 mapping 映射 campaigns 的 segment_l3 并派生 achieved_count/replied_count；下拉枚举以 template_fields.json.enums 为准做白名单映射，非法下拉值留空并输出 dropdown_warnings。"
   },
   "tables": {
     "leads": {
@@ -584,7 +585,36 @@
       "退信": "invalid",
       "失效": "invalid"
     },
-    "upstream_role_to_account_segment": "see knowledge/buyer_profiles.json template_role_to_segment"
+    "upstream_role_to_account_segment": "see knowledge/buyer_profiles.json template_role_to_segment",
+    "source_channel_canonical_to_template": {
+      "Google": "Google搜索",
+      "google_search": "Google搜索",
+      "linkedin_search": "LinkedIn",
+      "trade_fair_directory": "展会名录"
+    },
+    "iso_requirement_to_template": {
+      "其他": "其他认证",
+      "HAF601": "其他认证",
+      "ASME/PED": "其他认证"
+    },
+    "lost_reason_canonical_7": [
+      "邮箱失效",
+      "无回复",
+      "明确拒绝",
+      "无认证资质",
+      "价格不匹配",
+      "同行",
+      "其他"
+    ],
+    "contact_email_status_to_template": {
+      "published_official": "已验证",
+      "published_business_contact": "已验证",
+      "third_party_listed": "已验证",
+      "pattern_inferred": "未验证",
+      "unverified": "未验证",
+      "not_found": "未验证",
+      "invalid": "失效"
+    }
   },
   "derived_columns_note": "模板《线索库》里的主联系人 4 列与商务结果 11 列（日期/金额）在 v3 中分别派生自 contacts.jsonl 与 activities.jsonl；导出时由 yslg.py 回填，Agent 不直接写这些列。"
 }

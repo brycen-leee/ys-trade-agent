@@ -1,9 +1,9 @@
 {
   "meta": {
     "name": "search_rules (关键词与检索规则)",
-    "version": "v3.0",
+    "version": "v3.1",
     "formula": "客户身份词 + 产品/设备词 + 零件词 + 采购信号词 (+ 地区)；每组必带排除词",
-    "note": "acquisition_index.jsonl 的 base_query 是已打磨过的起手式；组合新词时按本文件的词类与禁令生成，并用 yslg.py lint-terms 校验。"
+    "note": "keyword_classes 是拼词构件（身份/产品/零件/信号/地区），matrix_classes 是矩阵执行组类型（base/identity/signal/scene/channel），两者含义不同。生成后用 yslg.py lint terms / lint matrix 校验。"
   },
   "keyword_classes": {
     "identity": {
@@ -71,11 +71,8 @@
       "-alibaba",
       "-made-in-china",
       "-1688",
-      "-amazon",
       "-aliexpress",
-      "-ebay",
-      "-shop",
-      "-store"
+      "-dhgate"
     ],
     "service_terms": [
       "-\"machine shop\"",
@@ -86,7 +83,11 @@
       "-\"machining supplier\"",
       "-\"CNC parts supplier\""
     ],
-    "note": "只排除平台店与『加工服务』表述；不要用 -CNC 一刀切，会误伤有自用 CNC 线的品牌厂。"
+    "note": "默认排除 B2B 平台站与加工服务表述；移除 -shop/-store（会误杀有在线商城的品牌官网）。被 Amazon/eBay 淹没时追加 marketplace_optional 排除词，不用 -CNC 一刀切。",
+    "marketplace_optional": [
+      "-amazon",
+      "-ebay"
+    ]
   },
   "banned_positive_terms": [
     "custom machining",
@@ -184,5 +185,12 @@
         "Português"
       ]
     }
+  },
+  "matrix_classes": {
+    "base": "起手词（场景 base_query 改写买家身份块后的版本）",
+    "identity": "按客户身份词族定向（品牌/OEM/设备厂）",
+    "signal": "产品词+场景信号+采购寻源动作词",
+    "scene": "展会参展商/众筹量产/新品发布等场景入口",
+    "channel": "渠道补充（分销/进口，需有自有品牌才优先）"
   }
 }

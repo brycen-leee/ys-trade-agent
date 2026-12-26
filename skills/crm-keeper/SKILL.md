@@ -1,141 +1,59 @@
 ---
 name: crm-keeper
-description: 维护获客 CRM（jsonl 为唯一事实来源，xlsx 为导出视图）：按域名去重、写入线索/联系人/计划记录，驱动 14 状态状态机（只正向流转，转已放弃必填原因），生成今日跟进任务、周复盘漏斗与模板 Excel。当用户说「记到 CRM」「更新线索状态」「今天跟进谁」「这周数据怎么样」「去重」「导出表格」时使用。只通过 yslg.py crm 命令写入，不手改 jsonl/xlsx。
+description: CRM写入、状态机、回复分流、报价拍板与复盘导出（v3.1）。只走yslg.py crm命令，禁手改JSONL与xlsx。
+agent_created: true
 ---
 
-# CRM 与跟进（crm-keeper v3.0）
+# CRM 与跟进复盘（crm-keeper v3.1）
 
-> **包路径 `$PACK`**：`D:/CNC_Foreign_Trade/外贸获客Agent技能包_v3.0`（包移动后只改这一处）。在 `$PACK` 下执行 `python tools/yslg.py ...`；若本技能是安装到 `~/.workbuddy/skills/` 的副本，用绝对路径 `python "D:/CNC_Foreign_Trade/外贸获客Agent技能包_v3.0/tools/yslg.py" ...`（工具自动以包目录为家，与当前目录无关）。
+> `$Y` = `python "D:/CNC_Foreign_Trade/ys-trade-agent/tools/yslg.py"`。`$PACK/data/` 下 JSONL 是唯一事实来源（文件锁 + 原子替换 + 内置 Schema 校验）。**禁止手工编辑 JSONL 或用 Python 脚本直写追加 JSONL**，禁止手改 xlsx。完整参数表按需 Read `references/commands.md`，状态迁移表按需读 `references/state_machine.md`。
 
-让线索库成为唯一事实来源：任何 Agent、任何人接手都能从 `status` 继续。**写入只走 `tools/yslg.py crm ...`**，不手改文件；xlsx 只是视图。
+## 1. 接管旧数据与历史域名（先跑这两步）
+- **v3.0 旧数据迁移**：`$Y crm migrate`（只读预检，字节级不改文件）→ `ready_to_apply:true` 后 `$Y crm migrate --apply`（自动备份到 `data/backups/pre-v3.1-*/`，迁移后全部记录过 Schema 才原子写入；若失败会拒绝写入并列出残余错误）。单条旧记录经 `update/status` 也会自动规范化常见别名与格式。
+- **历史域名去重**：本分支已预置 `data/dedupe_domains.txt`（历史 17 个域名）。新增历史名单用 `$Y crm import-historical <csv或txt>`（CSV 读 `domain` 列，txt 一行一个域名）。
 
-## 输入
+## 2. 日常高频命令速查（详细参数见 `references/commands.md`）
 
-| 字段 | 来源 | 说明 |
-|---|---|---|
-| `candidates` / `evaluated_leads` | lead-search / lead-evaluator | 入库、更新评估字段 |
-| `contacts` | contact-finder | 写入联系人并自动同步主联系人摘要 |
-| `draft_email` / 发送确认 / 回复事件 | cold-email-writer / 用户 | 推进状态 |
-| 历史域名清单 | `data/dedupe_domains.txt`（可选，一行一个） | 已开发域名，去重 |
-
-## 存储（`$PACK/data/`，`YSLG_HOME` 可改）
-
-| 文件 | 一行代表 | 主键 | 写入命令 |
-|---|---|---|---|
-| `leads.jsonl` | 一家公司（模板口径 48 列字段） | `lead_id`（`LEAD-YYYYMMDD-NNN`） | `crm add-lead` / `crm update-lead` / `crm status` |
-| `contacts.jsonl` | 一个人（16 列） | `contact_id`（`LEAD-…-C1`） | `crm add-contact` |
-| `activities.jsonl` | 一次动作 | `activity_id` | `crm status` 自动追加；发送/回复事件可由总控补充 |
-| `campaigns.jsonl` | 一个获客计划 | `campaign_id` | `crm add-campaign`（强制校验 `keyword_matrix`，自动写 `matrix_self_check`） |
-| `dedupe_domains.txt` | 历史已开发域名 | 域名 | 用户提供，只追加 |
-
-字段口径见 `references/data_model.md`；模板列的映射见 `schemas/template_to_v3_mapping.json`。
-
-## 写入命令（在 `$PACK` 下执行）
-
-### 去重（入库前必跑）
-
-```bash
-python tools/yslg.py crm dedupe acmewheel.com
-# {"domain":"acmewheel.com","status":"new"} | existing (带 lead_id) | historical
-```
-`existing` / `historical` → 不再建档；`historical` 确需建档才加 `--allow-historical`。
-
-### 新增线索（lead-search 每批 5 家）
-
-```bash
-python tools/yslg.py crm add-lead batch.json
-# {"saved":"lead","lead_id":"LEAD-20261220-001","domain":"acmewheel.com","status":"待筛选"}
-```
-必填：`campaign_id`、`company_name`、`country`、`source_channel`、`query_used`、`lead_source_url`、`evidence`；`domain` 或 `website` 至少一项。工具自动补 `lead_id`、`created_date`、`status=待筛选`、`dedup_status=唯一`、`owner`。
-
-### 更新评估字段（lead-evaluator / 联系人阶段）
-
-```bash
-python tools/yslg.py crm update-lead LEAD-20261220-001 eval.json
-```
-- 只能改非保护字段；`lead_id`/`domain`/`status` 受保护（`status` 走 `crm status`）。
-- 传完整对象会整体覆盖该 key：数组（`evidence`）要传合并后的完整列表。
-
-### 写入联系人
-
-```bash
-python tools/yslg.py crm add-contact contact.json
-```
-- 自动生成 `contact_id`；首个联系人为 `is_primary=true`；同步线索的 `contact_name/contact_title/contact_email/contact_email_status`。
-- 若线索为 `已评估-入围` 且 `outreach_eligible=true` → 自动推进到 `已挖联系人`，`next_action=发首封开发信`、`next_action_date=今天`。
-
-### 状态流转（唯一合法入口）
-
-```bash
-python tools/yslg.py crm status LEAD-20261220-001 --to 已发送
-python tools/yslg.py crm status LEAD-20261220-001 --to 跟进1
-python tools/yslg.py crm status LEAD-20261220-001 --to 已回复 --next-action "整理需求，确认点③报价" --next-date 2026-12-22
-python tools/yslg.py crm status LEAD-20261220-001 --to 已放弃 --reason 无回复
-python tools/yslg.py crm status LEAD-20261220-001 --to 暂停 --reason "等客户新项目立项" --until 2027-03-01
-```
-- 只允许 `references/state_machine.md` 迁移表内的正向流转；非法流转工具返回 `illegal_transition`（**不要用 `--force` 绕过**，除非用户明确要求）。
-- 转「已放弃」必填 `--reason`（`无回复/同行/无需求/明确拒绝/价格不匹配/无认证资质/联系不上/邮箱失效/其他`）；转「暂停」必填 `--reason`，可选 `--until`。
-- 工具自动写 `activities.jsonl` 一条 `status_changed`，并按新状态设置 `next_action` 与 `next_action_date`（如 `已发送` → 自动 +3 天跟进1），可用 `--next-action` / `--next-date` 覆盖。
-- `--date` 用于补录历史日期；`--operator` 记录操作者（默认 `agent`，用户操作填 `user`）。
-
-## 今日任务（每天开工）
-
-```bash
-python tools/yslg.py crm today
-# {"date":"...","count":n,"tasks":[{"lead_id","company","country","status","action","due","overdue","recipient"}]}
-```
-- 到期（`next_action_date <= 今天`）按状态给动作：`已评估-入围`→挖联系人；`已挖联系人`→发首封；`信待审核`→审核开发信并发送（确认点②）；`已发送`→发跟进1；`跟进1`→发跟进2；`跟进2`→发跟进3；`跟进3`→收尾（无回复则放弃）；`已回复`→推进报价（确认点③）；`报价中`→跟进报价结果。
-- 已过 `due` 的任务仍会列出，`overdue:true`；其他有日期但无对应动作的过期线索显示「超期未跟进」；终态（已成交/已放弃）与 `暂停` 不出现。
-- 输出每行一条：线索ID | 公司 | 国家 | 状态 | 今日动作 | 到期日 | 收件人；不展开线索详情。
-- 跟进日：首封 +3 天 → 跟进1；跟进1 +4 天 → 跟进2（首封 +7 天）；跟进2 +7 天 → 跟进3（首封 +14 天）；跟进3 后无回复 → 已放弃-无回复。
-
-## 周复盘
-
-```bash
-python tools/yslg.py crm review --campaign CAM-US-HUB-02
-```
-返回：`funnel`（candidates / qualified / contacted / sent / replied / quoted / won / excluded / lost）、`conversion_pct`（cand_to_qualified / qualified_to_contacted / contacted_to_sent / sent_to_replied）、`wasted_keywords`（≥3 条线索且 0 入围的 `query_used`，最多 10 个）、`overdue_a_leads`（A 档且下一动作已过期）、`keywords_total`。
-- 回复率（`sent_to_replied`）<5% → 给发展信改进方向（主题/切入点/请求门槛）；5–10% → 继续优化；>10% → 可放大发送量。
-- `wasted_keywords` → 交 taxonomy-curator 出 `deprecate_keyword` / `update_search_template` 补丁。
-
-## 导出 Excel（按原模板，派生文件）
-
-```bash
-python tools/yslg.py crm export-xlsx "D:/CNC_Foreign_Trade/线索导出_20261220.xlsx" --campaign CAM-US-HUB-02
-# {"exported":"...","leads":31,"contacts":28,"campaigns":1}
-```
-- 以 `D:/CNC_Foreign_Trade/【Template-Concise】NingboYongshengMechinery_lead_generation.xlsx` 为模板（`--template` 可改），清空并重写 `线索库`、`联系人`、`战役` 三个数据表（第 3 行起）；`使用说明/字段字典/选项/漏斗看板` 保留。
-- 依赖 `openpyxl`（`pip install openpyxl`，仅导出需要）。
-- **只读不手改 xlsx**：任何修改走 jsonl 再重新导出。
-
-## 输出（`crm_updated`，≤0.5K）
-
-```json
-{"crm_updated":[{"lead_id":"LEAD-20261220-001","change":"status","old":"已挖联系人","new":"信待审核"}],
- "todays_tasks":[{"lead_id":"LEAD-20261220-001","company":"Acme Wheel Works","action":"发首封","recipient":"john@acmewheel.com"}]}
-```
-只输出变更行；不重述整张表。
-
-## 质量红线
-
-- 不手改 `data/*.jsonl` 与 xlsx；一切写入经 `yslg.py crm`。
-- 没有 `evidence` + `lead_source_url` 的线索不入库。
-- 历史记录只改状态，不删除。
-- 状态只正向；回退/跳级视为错误，除非用户明确指示并记录原因。
-- 号重复/去重不一致 → 以 `crm dedupe` 与 `add-lead` 的报错为准，不覆盖已有档案。
-- 复盘只报聚合数字与异常项，不逐条复述线索。
-
-## 失败处理
-
-| 情况 | 处理 |
+| 用途 | 命令与硬约束 |
 |---|---|
-| `duplicate_domain` | 读已存在 `lead_id`，改为 `crm update-lead` 合并新证据 |
-| `historical_duplicate` | 默认不再开发；用户确认才 `--allow-historical` |
-| `missing_required` | 缺字段回上游补齐（`evidence` 等不得留空），不塞占位值 |
-| `keyword_matrix_invalid` | `crm add-campaign` 拒绝建档：按 `matrix_check.issues` 回 S1 改矩阵（未过 `lint matrix` 不得建档） |
-| `campaign_matrix_not_checked` | `crm add-lead` 拒绝入库：该计划 `matrix_self_check` 为空，先 `crm add-campaign` 完成矩阵自检 |
-| `illegal_transition` | 说明当前状态与允许目标，按迁移表走缺失的中间步（如 `信待审核 → 已发送` 需用户确认已发） |
-| `lost_reason_required` / `pause_reason_required` | 向用户确认原因，从枚举取 |
-| `openpyxl_missing` | `pip install openpyxl` 后重试导出 |
-| 写入中断/文件被占用 | 报告失败的命令与线索ID，不重复追加；先 `crm dedupe` 检查是否已写入 |
-| 用户说「继续上次」 | 跑 `crm today` + 读最近 `activities.jsonl` 尾部，说明从哪条线索哪个阶段继续 |
+| 查重 | `$Y crm dedupe <域名/网址>` → `new / existing / historical / suppressed` |
+| 计划建档 | `$Y crm add-campaign brief.json`（强制 `lint matrix`，自动写新 `matrix_self_check` 与 `status="进行中"`） |
+| 线索入库 | `$Y crm add-lead <对象或数组.json>`（原子事务；**禁传 `lead_id`**，初始 `status` 只能 `待筛选`；`campaign_id` 必须真实已自检） |
+| 改非保护字段 | `$Y crm update-lead <id> patch.json`（保护 `lead_id/domain/status/created_date`） |
+| S3 评估入库 | `$Y crm apply-evaluations <对象或数组>`（算分+写回+流转原子完成；A/B 要 6 字段 `email_brief`；`needs_manual_review` 与 C 档 `nurture` 留 `待筛选` 并进今日复核队列） |
+| 高认证放行 | 用户拍板后 `$Y crm approve-hold <id> cert_gate`（压最高 B） |
+| 联系人写/改 | `$Y crm add-contact <对象或数组>`（幂等合并同邮箱、强制 `outreach_eligible`、唯一主联系人、A/B 主联系人可发自动进 `已挖联系人`）；`$Y crm update-contact <contact_id> patch.json`（改 `invalid`/邮箱/刷新 `checked_at`/`{"is_primary":true}` 切主） |
+| 通用状态 | `$Y crm status <id> --to <状态> [--date YYYY-MM-DD] [--reason ...] [--until ...] [--amount 金额]`（同状态幂等；`--force` 必须配 `--reason`） |
+| 补充事件 | `$Y crm log-event event.json`（自动分配唯一 `activity_id` 并校验 Schema） |
+
+## 3. 确认点②③专用命令（少出错，优先用）
+
+- **② 开发信审核**：草稿写好调 `$Y crm submit-review <id>`（可带草稿路径，默认读 `data/drafts/<id>.json`；原子校验并转 `信待审核`，直接返回五段确认卡与 `draft_hash`）→ 五段完整展示给用户并停轮 → 用户批准文案后 `$Y crm approve-email <id>` → **用户手动发送后** `$Y crm status <id> --to 已发送`（工具核对草稿哈希+批准凭据+收件人可发；已处 `信待审核` 改稿重跑 `submit-review` 刷新即可）。
+- **换联系人新线程**：`$Y crm reassign-contact <id> [--contact-id CID] --reason "原因"` → 切主联系人并回到 `已挖联系人` 开新线程（写 `new_thread:true` 流水，累计漏斗保留曾发送/回复里程碑）。
+- **③ 报价拍板**：客户正向回复进 `已回复` 后，用户给报价要素写 `quote.json`（含正数 `quote_amount_usd` 及 `payment_terms` 等）→ `$Y crm decide-quote <id> quote.json`（记 `quoted` 活动并从 `已回复` 转 `报价中`；`--record-only` 只记不转）。无金额直接转 `报价中` 会被拒绝。
+- **状态推进节点**：`已发送 → 跟进1/2/3` 仅在用户确认已发出后推进；跟进日期锚定本轮首封 `thread_first_sent_date` 的 +3/+7/+14，跟进3 后宽限 3 天再 `已放弃 --reason 无回复`。`暂停` 需 `--reason`、可选 `--until`，到期在 `today` 出现；恢复默认还原暂停前的下一动作与日期（且不会把恢复当新发邮件再跑一遍首封门禁）。
+
+## 4. 回复与禁发（`crm log-reply`，收到消息第一步就调）
+
+`$Y crm log-reply <id> --type <类型> [--summary "要点"] [--contact-id CID] [--date ...]`：
+- `positive` / `info`（正面询价 / 索要资料）→ 写 `reply_type` 与 `reply_date`，停序列进 `已回复`（若用户忘了先把状态推进到已发送，工具自动带审计原因归位），随后走确认点③。
+- `no_need`（暂无需求）→ `已放弃`（`其他`），不永久封邮箱。
+- `unsubscribe` / `reject` / `negative`（拒绝/退订）→ `已放弃`（`明确拒绝`）+ **自动封该邮箱地址进 suppression**（不加 `--suppress-domain` 就不误伤同公司其他人）。拒绝/退订回复不计入漏斗销售询盘 `replied` 分子。
+- `bounce`（退信）→ 原邮箱改 `invalid` 并加 suppression，自动切备选可发联系人为新主联系人并开 `已挖联系人` 新线程（无备选生成补挖联系人 `task_override`）。
+- `auto`（自动回复）→ 只记 `replied` 活动（`auto_reply:true`），不改状态、不排乱日期。
+
+禁发名单：`$Y crm suppress <值> [--reason ...] [--kind email|domain]`、`unsuppress <值>`、`suppressions [--all]`。`dedupe / add-lead / submit-review / approve-email / 已发送` 均强制检查 suppression。
+
+## 5. 今日任务与漏斗（`today` / `review`）
+
+- **`$Y crm today [--date ...]`**：列出所有 `next_action_date <= 今天` 的非终态项（含新未评估 `待筛选`、`needs_manual_review` 复核、C 档培育复核、挖联系人、写信、审核、跟进、报价跟进）及 `pause_until` 到期的暂停项。每条带 `company, website, status, action, next_action, due, overdue, recipient, send_ready`。**`send_ready=false` 绝不把不可发邮箱塞进 `recipient`**（留空并把动作改为先补验证/切联系人）。
+- **状态 `已放弃` 原因**：只收 7 个模板一致值 `邮箱失效 / 无回复 / 明确拒绝 / 无认证资质 / 价格不匹配 / 同行 / 其他`。
+- **`$Y crm review [--campaign ID]`**：累计曾到达口径——曾成交/报价/有效回复/曾发首封/曾有联系人/曾入围分别统计（后来转 `已放弃` 的客户仍保留在 `sent` 与 `replied` 中并单列 `lost_after_reply`），保证回复率 `conversion_pct.sent_to_replied` 不会因客户流失而虚高或归零。`contacted` 兼容等于 `sent`，`contact_found` 为找到可用联系人数。`wasted_keywords` 已剥离 `@p页码` 聚合；`overdue_a_details` 带公司名与官网。
+
+## 6. 导出 Excel（派生视图）
+
+`$Y crm export-xlsx <输出.xlsx> [--campaign ID] [--template 模板.xlsx]`（需 `openpyxl`，默认模板在 `D:\CNC_Foreign_Trade\【Template-Concise】NingboYongshengMechinery_lead_generation.xlsx`）。
+- v3.1 用清值而非 `delete_rows` 保留模板数据验证与漏斗看板公式；按映射回填 `战役` 的 `segment_l3` 与自动计算的 `achieved_count/replied_count`；`--campaign` 同时过滤三表；中文枚举对齐模板下拉，未映射值留空并计入返回 `dropdown_warnings`。修改永远回 CRM 再重导。
+
+## 红线
+- 一切写库走 `yslg.py`；复盘汇报只给聚合与异常明细（带官网），不整表复述 `leads.jsonl`。
