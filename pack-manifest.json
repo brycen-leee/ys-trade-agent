@@ -1,0 +1,111 @@
+{
+  "name": "yongsheng-leadgen",
+  "title": "甬升机械 · 外贸获客 Agent 技能包（Skill + Workflow + Knowledge + 确定性工具）",
+  "version": "3.1",
+  "release": "2026-12-27",
+  "python": ">=3.9",
+  "placeholder": "{{PACK_ROOT}}",
+  "entry_tool": "tools/yslg.py",
+  "entry_skill": "lead-gen-orchestrator",
+  "self_check": "python tools/yslg.py doctor",
+  "skills": {
+    "shared": [
+      "lead-gen-orchestrator",
+      "campaign-brief",
+      "lead-search",
+      "lead-evaluator",
+      "contact-finder",
+      "cold-email-writer",
+      "crm-keeper",
+      "taxonomy-curator"
+    ],
+    "hermes_orchestrator": "hermes/yongsheng-leadgen",
+    "hermes_stage": [
+      "campaign-brief",
+      "lead-search",
+      "lead-evaluator",
+      "contact-finder",
+      "cold-email-writer",
+      "crm-keeper",
+      "taxonomy-curator"
+    ]
+  },
+  "targets": {
+    "workbuddy": {
+      "label": "WorkBuddy（新版目录）",
+      "user": "~/.workbuddy-ai/skills",
+      "project": ".workbuddy-ai/skills",
+      "detect": "~/.workbuddy-ai"
+    },
+    "workbuddy-legacy": {
+      "label": "WorkBuddy（旧版目录 ~/.workbuddy/skills）",
+      "user": "~/.workbuddy/skills",
+      "detect": "~/.workbuddy",
+      "detect_requires_skill": true,
+      "hidden": true
+    },
+    "hermes": {
+      "label": "Hermes Agent（leadgen 分类）",
+      "user": "${HERMES_HOME}/skills/leadgen",
+      "detect": "${HERMES_HOME}",
+      "bundle": "hermes"
+    },
+    "claude": {
+      "label": "Claude Code",
+      "user": "~/.claude/skills",
+      "project": ".claude/skills",
+      "detect": "~/.claude"
+    },
+    "agents": {
+      "label": "通用 Agent Skills 目录（Codex / Kimi Code / ZCode 共用）",
+      "user": "~/.agents/skills",
+      "project": ".agents/skills",
+      "detect": "~/.agents"
+    },
+    "zcode": {
+      "label": "ZCode",
+      "user": "~/.zcode/skills",
+      "project": ".zcode/skills",
+      "detect": "~/.zcode"
+    },
+    "kimicode": {
+      "label": "Kimi Code",
+      "user": "${KIMI_CODE_HOME}/skills",
+      "project": ".kimi-code/skills",
+      "detect": "${KIMI_CODE_HOME}"
+    },
+    "dsh": {
+      "label": "DeepSeek Harness",
+      "user": "~/.dsh/skills",
+      "detect": "~/.dsh"
+    }
+  },
+  "dist": {
+    "exclude": [
+      ".git",
+      ".gitattributes",
+      ".gitignore",
+      "dist",
+      "research",
+      "data",
+      "tests",
+      "__pycache__",
+      "*.pyc",
+      ".crm.lock",
+      "*.tmp",
+      "*.tmp-*",
+      "scripts/build_dist.py"
+    ],
+    "keep": [
+      "data/README.md"
+    ],
+    "include_extra": []
+  },
+  "entrypoints": {
+    "install": "install.py",
+    "doctor": "python tools/yslg.py doctor",
+    "workflow": "workflows/lead_generation.md",
+    "capability_map": "workflows/capability_map.md",
+    "handoff_schemas": "hermes/yongsheng-leadgen/references/handoff_schemas.json"
+  }
+}

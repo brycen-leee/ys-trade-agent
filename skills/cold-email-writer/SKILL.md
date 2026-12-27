@@ -6,7 +6,7 @@ agent_created: true
 
 # 开发信撰写（cold-email-writer v3.1）
 
-> `$Y` = `python "D:/CNC_Foreign_Trade/ys-trade-agent/tools/yslg.py"`。不代发、不群发、不编造事实。
+> 包根 `{{PACK_ROOT}}`（install.py 安装时替换为真实绝对路径）；`$Y` = `python "{{PACK_ROOT}}/tools/yslg.py"`。不代发、不群发、不编造事实。
 
 ## 1. 输入与按需加载
 - 必给 3 样：`email_brief` **6 字段**（`their_product, part_hypothesis, buying_context, yongsheng_proof, hook, hook_source_url` 非空）、**可发主联系人**（`outreach_eligible=true`、`email_status` 为 `published_official/published_business_contact/third_party_listed`、邮箱合法）、`contact_id`。
@@ -35,13 +35,13 @@ agent_created: true
 
 ## 5. 必跑流程（工具强制闭环）
 
-1. **本地 lint**：草稿写 UTF-8 临时文件，跑 `$Y lint email <file>`，必须退出码 0、`ok:true`。
-2. **提交审核并生成确认卡（总控/直接模式）**：把草稿（含 `lead_id`、目标 `contact_id`、`draft_status:"needs_review"`）写到 `$PACK/data/drafts/<lead_id>.json`，执行：
+1. **本地 lint**：草稿写 UTF-8 临时文件，跑 `$Y lint email <file>`（多封可一次传多个文件），必须退出码 0、`ok:true`。
+2. **提交审核并生成确认卡（总控/直接模式）**：把草稿（含 `lead_id`、目标 `contact_id`、`draft_status:"needs_review"`）写到 `{{PACK_ROOT}}/data/drafts/<lead_id>.json`，执行：
    ```
-   $Y crm submit-review <lead_id>
+   $Y crm submit-review <lead_id> --markdown
    ```
-   工具一条命令完成：lint 复检、官网/概况检查、草稿 `contact_id` 精确匹配（不存在不会偷偷换人）、邮箱可发/90 天新鲜度/suppression、30 天同正文防重发检查、保存规范草稿与 `active_draft_hash`、从 `已挖联系人` 合法转 `信待审核`（已处 `信待审核` 则刷新草稿并重置旧批准）并返回确认卡 JSON。返回 `review_gate_blocked` 时按 `readiness` 补上游，不要绕过。
-3. **五段展示 + 硬停**：用返回 JSON 渲染：
+   工具一条命令完成：lint 复检、官网/概况检查、草稿 `contact_id` 精确匹配（不存在不会偷偷换人）、邮箱可发/90 天新鲜度/suppression、30 天同正文防重发检查、保存规范草稿与 `active_draft_hash`、从 `已挖联系人` 合法转 `信待审核`（已处 `信待审核` 则刷新草稿并重置旧批准）并输出规范五段确认卡 Markdown（需要 JSON 时去掉 `--markdown`）。返回 `review_gate_blocked` 时按 `readiness` 补上游，不要绕过。
+3. **五段展示 + 硬停**：直接用 `--markdown` 返回的五段卡原文（或按返回 JSON 同序渲染）：
    - ① 公司：`company.name / website / country / overview / customer_type` + 来源渠道/词/链接 + `scenario.code`；
    - ② 评估：`grade / total_score / their_product / part_hypothesis / buying_context / hook` + `hook_source_url` + ≤3 条 `evidence`；
    - ③ 联系人：`contact.name / title / email / confidence / email_status / checked_at` + 来源 URL（第三方公开注明非官网直证）；

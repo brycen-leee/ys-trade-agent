@@ -18,9 +18,9 @@
 | 指标 | v3.0 | v3.1 | 变化 |
 |---|---:|---:|---:|
 | 8 个 `description` 行总字节（常驻 L0） | **4,074 B** | **1,259 B** | **-69.1%** |
-| 8 个完整 `SKILL.md` 文件总字节（含 frontmatter，触发后加载） | **72,109 B** | **47,227 B** | **-34.5%** |
-| 单项示例：`lead-gen-orchestrator` | 12,773 B | 7,435 B | -41.8% |
-| 单项示例：`cold-email-writer`（消除与 playbook 重复） | 11,873 B | 5,989 B | -49.6% |
+| 8 个完整 `SKILL.md` 文件总字节（含 frontmatter，触发后加载） | **72,109 B** | **48,706 B** | **-32.5%** |
+| 单项示例：`lead-gen-orchestrator` | 12,773 B | 7,935 B | -37.9% |
+| 单项示例：`cold-email-writer`（消除与 playbook 重复） | 11,873 B | 6,218 B | -47.6% |
 
 `tests/test_v31.py` 中有回归断言：8 个 `SKILL.md` 总体积必须 `< v3.0 × 0.7`，防止后续维护又把 L1 塞回臃肿状态。细节参数表并未丢失——它们下沉到了 `skills/crm-keeper/references/commands.md`、`skills/taxonomy-curator/references/patch_format.md`、`email_playbook.md` 等 L2 文件，只有真正需要时才加载。
 
@@ -43,12 +43,15 @@
 | `kb profile --section guardrails` | **1,812 B** | 需要核对绝对禁写清单时 |
 | `kb profile --section identity` | **619 B**（v3.0 命令有 bug 返回的是目录列表） | 查公司身份 |
 | `kb scenario APP-XXX --short` | ~1.1–1.5KB（已含 `parts`） | 已知场景码直接查，不用再单独读 catalog |
+| `crm today --compact`（实测 88 条到期任务） | **23,819 B**（全量 33,875 B，**-29.7%**） | 每日清单先看 `by_action/by_status` 摘要 + 精简任务；详情再跑全量 |
+| `crm review-card <id> --markdown` | **4,410 B**（JSON 5,083 B） | 确认点②直接展示固定五段卡原文，避免 Agent 自行拼格式漏段 |
+| `yslg.py doctor` | **1,643 B** | 安装后/排障时一次自检（Python/知识库/Schema/技能/模板/数据锁） |
 
 ## 三、网页抽取是最大的 token 变量（v3.1 硬约束）
 
 搜索与读官网往往一次吃掉几万 token，比 SKILL 本身大得多。v3.1 在 SKILL 与 Hermes 总控统一规定：
 
-1. **搜索 API 优先于浏览器截图/全文**：WorkBuddy `WebSearch`（`count=6–8`）/ Hermes `web_search(query, limit=8)`。只有 JS 页面、强交互或验证码场景才上浏览器。
+1. **搜索 API 优先于浏览器截图/全文**：平台工具名见 `workflows/capability_map.md`（如 WorkBuddy `WebSearch` `count=6–8`、Hermes `web_search(query, limit=8)`）。只有 JS 页面、强交互或验证码场景才上浏览器。
 2. **正文抽取必须设长度上限**：
    - Hermes `web_extract` 源码默认 `char_limit=15000`（每页！传 5 个 URL 最多能回 7.5 万字符进上下文）。v3.1 所有 SKILL 与 Hermes 总控统一要求显式传 **`char_limit=2000~2500`**，`urls` 每批 ≤5 个。
    - WorkBuddy `WebFetch`：在 `prompt` 里明确「只提取字段 A/B/C 的事实要点与对应 URL，总字数 ≤250 字，禁止粘贴原文段落」。

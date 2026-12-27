@@ -6,16 +6,16 @@ agent_created: true
 
 # 线索搜索采集（lead-search v3.1）
 
-> `$Y` = `python "D:/CNC_Foreign_Trade/ys-trade-agent/tools/yslg.py"`。只做发现与初筛，不评分、不挖邮箱。
+> 包根 `{{PACK_ROOT}}`（install.py 安装时替换为真实绝对路径）；`$Y` = `python "{{PACK_ROOT}}/tools/yslg.py"`。只做发现与初筛，不评分、不挖邮箱。
 
 ## 0. 执行模式（先分清）
 - **子代理模式**：只返回 `{"candidates":[...], "query_stats":[...], "notes":"..."}` JSON（**不给 `lead_id/status`、绝不跑 CRM 写命令**），由总控写库。
 - **直接模式**：你自己串行执行第 4 步 `crm add-lead` 入库并回填 `lead_id`。
 
 ## 1. 搜索与省 token
-1. 先确认有搜索/联网工具（WorkBuddy `WebSearch`、Hermes `web_search`、或浏览器搜索）。无联网能力立即停止并回复：
+1. 先确认会话具备**搜索/联网能力**（各平台工具名查 `{{PACK_ROOT}}/workflows/capability_map.md` 的 `web_search` / `web_fetch` 行）。无联网能力立即停止并回复：
    `当前环境无法联网搜索。请把 Google 搜索结果、展会参展商名单或公司清单发我，我来整理、去重并进入评估。`
-2. **搜索 API 优先**：`WebSearch` 设 `count=6–8` 或 `web_search(query=..., limit=8)`；只有 JS/点击详情才用浏览器。正文核验限长：Hermes `web_extract(urls=[...≤5], char_limit=2000)`；`WebFetch` prompt 限定「只抽主营产品/金属件/规模要点 ≤200 字，不贴原文」。
+2. **搜索工具优先**：一次 6–8 条，直接用矩阵 `query`；只有 JS/点击详情才用浏览器。正文核验用网页读取工具并限长：每次 ≤5 个 URL、每页 ≤2000–2500 字符，或 prompt 写明「只抽主营产品/金属件/规模要点 ≤200 字，不贴原文」。
 3. **页码如实写**：用 API `limit` 时无真实 Google 页码，不要伪装 `@p2`；写原 `query` 或 `@top8`（只有真实分页才写 `@p2`）。复盘聚合会自动剥离 `@p数字`。
 4. 每子代理领 2–4 组矩阵 `query` 原文（排除词已在 query 内）；单市场一轮 ≤20 组查询，首批 ≤50 家去重后新公司。候选不足换 `identity` 词/相邻客户类型，连续 2 轮 <10 家回 S1 调词或换地区，不降质凑数。
 

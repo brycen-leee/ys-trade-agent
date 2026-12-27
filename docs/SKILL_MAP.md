@@ -58,9 +58,22 @@
 
 ## 五、平台能力映射（v3.1 已按本机源码/环境核实）
 
+> **共享技能已去平台化**：正文只声明能力（`web_search / web_fetch / subagent / shell / write_file / schedule`），平台工具名统一查 `workflows/capability_map.md`。
+> **统一安装器**：包根 `install.py`（`--target auto|all|workbuddy,workbuddy-legacy,hermes,claude,agents,zcode,kimicode,dsh,custom,prompt`；`--dry-run`、`--mode copy|link`、`--project-dir`），目标路径来自 `pack-manifest.json`；`scripts/install.py` 保留为兼容入口。
+
+| 平台 | 技能目录（用户级） | 项目级 | 备注 |
+|---|---|---|---|
+| Claude Code | `~/.claude/skills/` | `<project>/.claude/skills/` | Agent Skills 规范 |
+| Codex | `~/.agents/skills/`（与 Kimi Code / ZCode 共用） | `<project>/.agents/skills/` | 目标名 `agents` |
+| ZCode | `~/.zcode/skills/` | `<project>/.zcode/skills/` | 同时读取 `~/.agents/skills/` |
+| Kimi Code | `~/.kimi-code/skills/`（`$KIMI_CODE_HOME/skills`） | `<project>/.kimi-code/skills/` | 同时读取 `~/.agents/skills/` |
+| DeepSeek Harness | `~/.dsh/skills/` | — | 另有可运行编排参考 `workflows/harness_workflow.py` |
+
+各平台具体工具绑定仍见下表（WorkBuddy / Hermes / DeepSeek Harness 为已实测重点平台）：
+
 | 能力 | WorkBuddy | Hermes Agent | DeepSeek Harness |
 |---|---|---|---|
-| 技能安装路径 | `~/.workbuddy-ai/skills/` 或项目 `.workbuddy-ai/skills/`（v3.1 修正，旧 `.workbuddy` 本机未加载） | `<HERMES_HOME>/skills/leadgen/`（Hermes 总控 `yongsheng-leadgen` + 7 阶段技能，不装通用 orchestrator） | `scripts/install.py --target custom --dest <skills_dir>` |
+| 技能安装路径 | `python install.py --target workbuddy` → `~/.workbuddy-ai/skills/`（旧版 `workbuddy-legacy` → `~/.workbuddy/skills/`） | `python install.py --target hermes` → `<HERMES_HOME>/skills/leadgen/`（总控 `yongsheng-leadgen` + 7 阶段技能，不装通用 orchestrator） | `python install.py --target dsh`（`~/.dsh/skills/`）或 `--target custom --dest <dir>` |
 | 总控触发 | `lead-gen-orchestrator`（新开会话加载） | `yongsheng-leadgen`（已用临时 `HERMES_HOME` 实测 `hermes skills list` 显示 enabled） | `lead-gen-orchestrator` 或 `LeadGenWorkflow` |
 | 阶段子代理 | `Agent` 工具（general-purpose），prompt 给 `$PACK/skills/<阶段>/SKILL.md` 绝对路径 | `delegate_task` 的 **`tasks` 数组** + `output_schema`（后台异步返回、`subagent_id` 控制） | Harness 子 Agent API 包进 `spawn_fn` 回调 |
 | 搜索/正文工具 | `WebSearch`（count 6–8）+ `WebFetch`（定向短答 prompt），浏览器兜底 | `web_search`（limit 8）+ `web_extract`（`char_limit: 2000~2500`），`browser_exec` 兜底 | 平台浏览器/搜索工具（由 `spawn_fn` 子 Agent 使用） |

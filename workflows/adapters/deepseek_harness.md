@@ -2,22 +2,21 @@
 
 > 按用户要求与 `optimized_advice.md` 原则：**在 DeepSeek Harness 这类外部 Agent 环境提供优化的 Skill 技能包 + 数据契约 + 确定性工具**；Workflow 不假定与 WorkBuddy 共用同一引擎文件，而是共享技能正文、知识、Schema 与 `yslg.py`，执行层各自适配。
 > 本机未安装 DeepSeek Harness，所以 v3.1 **不再写一段充满未定义变量（如直接 `brief`、`lead_id`、隐式同步顺序执行 `crm status`）的不可跑伪代码**，而是提供：
-> 1. 可安装到 Harness Skill 目录的完整技能包（通过 `scripts/install.py`）；
+> 1. 可安装到 Harness Skill 目录的完整技能包（通过 `install.py`）；
 > 2. 一个**真实可运行、已在测试里用 mock 子代理回调端到端验证过的编排模块 `workflows/harness_workflow.py`**，Harness 侧只需把自己的子 Agent 调用与人工确认 UI 适配成两个回调函数传进去。
 
 ## 一、安装技能包到 Harness
 
 ```bash
 # 把 8 个共享技能（含 lead-gen-orchestrator）复制到 Harness 的技能目录（自动备份同名目录）
-python "D:/CNC_Foreign_Trade/ys-trade-agent/scripts/install.py" \
-  --target custom \
-  --dest "<HARNESS_SKILLS_DIR>" \
-  --pack "D:/CNC_Foreign_Trade/ys-trade-agent" \
-  --mode copy
+# 在包根目录执行；DSH 默认技能目录是 ~/.dsh/skills，可用 --target dsh 一步装好
+python install.py --target dsh --mode copy
+# 或安装到任意其他目录：
+python install.py --target custom --dest "<HARNESS_SKILLS_DIR>" --mode copy
 ```
 
 - 目标目录即 Harness 配置的 skills 发现目录，安装后结构为 `<HARNESS_SKILLS_DIR>/lead-gen-orchestrator/SKILL.md` 等 8 个目录（不含 `hermes/yongsheng-leadgen`）。
-- 脚本会把复制后的 `SKILL.md` 里的工具默认路径改成 `--pack` 的实际绝对路径，因此 Harness 里加载 `lead-gen-orchestrator` 后调 `tools/yslg.py` 会指向正确位置，数据与知识也在该包目录下。
+- 脚本会把技能目录内所有文本文件的 `{{PACK_ROOT}}` 替换为 `--pack` 的实际绝对路径（默认当前包根），因此 Harness 里加载 `lead-gen-orchestrator` 后调 `tools/yslg.py` 会指向正确位置，数据与知识也在该包目录下。
 - 若希望数据目录与代码目录分离（例如多实例测试隔离），在 Harness 进程环境设置 `YSLG_HOME` 指向目标数据/知识目录即可（`YSLG_HOME` 下无 `knowledge/` 时工具自动回退读取脚本所在包的知识库，有 `schemas/` 时优先读取该目录 schemas）。
 
 ## 二、Workflow 接入：用 `workflows/harness_workflow.py`
@@ -62,11 +61,11 @@ python "D:/CNC_Foreign_Trade/ys-trade-agent/scripts/install.py" \
 ### 调用示例（在 Harness 的 Python Workflow 环境中）
 ```python
 import sys
-sys.path.insert(0, "D:/CNC_Foreign_Trade/ys-trade-agent/workflows")
+sys.path.insert(0, r"<包根>/workflows")
 from harness_workflow import LeadGenWorkflow
 
 wf = LeadGenWorkflow(
-    pack_dir="D:/CNC_Foreign_Trade/ys-trade-agent",
+    pack_dir=r"<包根>",
     spawn_fn=harness_spawn,
     confirm_fn=harness_confirm,  # 由 Harness 人工审批节点（如 interrupt/await_human）实现
 )
@@ -84,7 +83,7 @@ print(summary)
 
 ### 本地自检（无需 Harness）
 ```bash
-python "D:/CNC_Foreign_Trade/ys-trade-agent/workflows/harness_workflow.py" --check-env --pack "D:/CNC_Foreign_Trade/ys-trade-agent"
+python workflows/harness_workflow.py --check-env --pack "<包根>"
 ```
 `--check-env` 只跑只读的 `kb profile --section summary` 与 `crm review`，确认包路径、Python 与 `yslg.py` 可用。全流程逻辑的正确性在仓库 `tests/` 中通过 mock `spawn_fn` 与模拟人工回调覆盖测试。
 
@@ -96,4 +95,4 @@ python "D:/CNC_Foreign_Trade/ys-trade-agent/workflows/harness_workflow.py" --che
 | 子代理执行 | 平台 `Agent` 工具（只返回 JSON） | `delegate_task(tasks=[...])`（只返回 JSON） | Harness 子 Agent API（注入 `spawn_fn`） |
 | CRM 写入 | 总控串行跑 `yslg.py crm` | 总控串行跑 `yslg.py crm` | `LeadGenWorkflow` 串行跑 `yslg.py crm` |
 | 确认点②③ | 对话硬停 + `submit-review/approve-email/decide-quote` 工具凭据 | 同左 | `confirm_fn` 人工节点 + 同一套工具凭据 |
-| 每日提醒 | `automation_update`（只读清单） | `cronjob_manage`（只读清单） | Harness 原生定时器调 `crm today`（只读清单） |
+| 每日提醒 | `automation_update`（只读清单） | `cronjob_manage`（只读清单） | Harness 原生定时器调 `crm today --compact`（只读清单） |

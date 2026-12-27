@@ -51,13 +51,15 @@
 
 ## 3. 审核与发送门禁
 
-### `crm submit-review <lead_id> [draft_file|-]`
+### `crm submit-review <lead_id> [draft_file|-] [--markdown]`
+- `--markdown` 直接输出规范五段确认卡文本（含 `draft_hash` 与固定确认句）；默认输出确认卡 JSON。
 - 前置状态必须是 `已挖联系人` 或 `信待审核`（其他状态报 `submit_review_status_invalid`）。
 - `draft_file` 缺省读取 `data/drafts/<lead_id>.json`；`-` 读 stdin；草稿 `lead_id` 与命令不一致报 `draft_lead_mismatch`（未写 `lead_id` 自动补）。
 - 依次校验：`website`（可由 domain 推导）、`overview`（`main_business` 或 `one_liner`）、草稿存在且 `_email_lint` `ok=true`、`draft_status` 为 `needs_review`（或空，工具补默认 `needs_review`）、`draft.contact_id` 若指定则必须精确存在（否则 `draft_contact_not_found`，绝不回退换人）、联系人可发四条件（公开置信状态、`checked_at` 按真实今天 ≤90 天、不在 suppression）、30 天内同收件人未发相同正文哈希（`same_body_sent_within_30d`）。
 - 全部通过才原子写入 `data/drafts/<lead_id>.json`、设置 `active_contact_id` 与 `active_draft_hash`，已挖联系人→`信待审核`（刷新场景保持 `信待审核`），追加 `email_drafted` 活动（以及首次进入审核的 `status_changed`），输出五段确认卡 JSON + `draft_hash`。
 
-### `crm review-card <lead_id> [draft_file]`
+### `crm review-card <lead_id> [draft_file] [--markdown]` / `crm review-cards <id1> <id2> ... [--markdown]`
+- `--markdown` 输出同款五段卡文本；`review-cards` 只读批量预览多张卡（缺任意 id 报 `lead_not_found`）。
 - **只读预览**，永远退出码 0（找不到线索除外），固定返回 `company / scenario / evaluation / contact / draft / lint / readiness` 键（缺草稿时 `draft=null`、lint 报 `draft_missing`，不用空值裁剪删掉关键字段）。`readiness.ok` 表示是否满足提审条件。
 
 ### `crm approve-email <lead_id> [--operator user]`
@@ -81,4 +83,4 @@
 输入 `activity_type`（非法值转 `note` 并把原值存 `payload.original_type`）、`lead_id`（必须存在）、`summary`、`activity_date`（默认今天）、`payload`（可选 dict）。自动补 `campaign_id`、移除外部 `activity_id` 并在锁内分配新唯一 ID，Schema 校验后追加。返回 `{logged:true, activity_id, activity_type}`。
 
 ### `crm suppress / unsuppress / suppressions / import-historical / migrate / today / review / export-xlsx`
-参数与返回字段见 `crm-keeper/SKILL.md` 及 `state_machine.md` 对应小节；所有子命令均支持在命令任意位置加 `--pretty` 美化输出（默认紧凑单行 UTF-8 JSON）。
+`today --compact` 产出 `{count, overdue_count, by_action, by_status, tasks[]}`（tasks 仅保留 lead_id/company/website/status/action/due/overdue/send_ready/recipient）；`lint email` 支持一次传多个文件（`{ok,count,failed,results[]}`）；`export-xlsx` 默认模板取包内 `templates/*.xlsx`。参数与返回字段见 `crm-keeper/SKILL.md` 及 `state_machine.md` 对应小节；所有子命令均支持在命令任意位置加 `--pretty` 美化输出（默认紧凑单行 UTF-8 JSON）。

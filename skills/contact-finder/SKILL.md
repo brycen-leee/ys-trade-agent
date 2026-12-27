@@ -6,7 +6,7 @@ agent_created: true
 
 # 联系人调研（contact-finder v3.1）
 
-> `$Y` = `python "D:/CNC_Foreign_Trade/ys-trade-agent/tools/yslg.py"`。每个联系方式都要有公开来源链接，宁缺毋滥。
+> 包根 `{{PACK_ROOT}}`（install.py 安装时替换为真实绝对路径）；`$Y` = `python "{{PACK_ROOT}}/tools/yslg.py"`。每个联系方式都要有公开来源链接，宁缺毋滥。
 
 ## 0. 两种模式
 - **子代理模式**：只返回 `{"contacts":[...]}`（**不输出 `outreach_eligible`**，由工具强制计算；不写 CRM）。
@@ -23,7 +23,7 @@ agent_created: true
   5. 兜底：官网公开 `sourcing@/purchasing@` 或 `info@/sales@` → `decision_role="客服(兜底)"`、`buying_role="general_contact"`、`full_name` 写部门英文名（如 `Sales Department`），**不冒充人名**。
 
 ## 2. 查找来源（限长抽取）
-官网 Contact/About/Team/Press/Impressum → LinkedIn 公开姓名职位主页（不绕登录抓隐私）→ 官方展会名录/权威行业目录（Europages 等）企业公开信息。`web_extract` 设 `char_limit=2500` 或 `WebFetch` 只抽人名/职位/邮箱/电话/WhatsApp 与来源 URL（≤250 字）。
+官网 Contact/About/Team/Press/Impressum → LinkedIn 公开姓名职位主页（不绕登录抓隐私）→ 官方展会名录/权威行业目录（Europages 等）企业公开信息。网页抽取限长（每页 ≤2500 字符或只抽字段 ≤250 字；工具见 capability_map）：只取人名/职位/邮箱/电话/WhatsApp 与来源 URL。
 
 ## 3. `email_status` 五级公开置信 + 未找到（详细定义见 `references/contact_confidence.md`）
 

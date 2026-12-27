@@ -5,7 +5,7 @@
 ## 一、git 分支模型
 
 - `main`：保留初代 v1 版本不动。
-- `v3.0`：原目录 `D:\CNC_Foreign_Trade\外贸获客Agent技能包_v3.0` 完整导入为基线 commit（包文件位于分支根目录）。原磁盘目录未修改。
+- `v3.0`：原目录 同级目录 `../外贸获客Agent技能包_v3.0` 完整导入为基线 commit（包文件位于分支根目录）。原磁盘目录未修改。
 - `v3.1`：从 `v3.0` 分支切出开发并提交优化。建议以后版本继续按 `v3.2`、`v3.3` 分支（或从对应基线拉功能分支合并回版本分支）演进，用 `git diff v3.0..v3.1` 审查。
 - 运行数据说明：`data/*.jsonl` 在 `v3.0` 基线里按原样保留（未改写、未丢失历史线索），方便用户按自己节奏执行 `crm migrate --apply` 迁移；`v3.1` 仅新增了 `data/dedupe_domains.txt`（预置仓库历史 17 个已开发域名）。测试与文档验证均用临时隔离目录，不污染这些数据文件。
 
@@ -45,3 +45,16 @@
 
 - 没有推送 git 到远端 `origin`（commit 均在本地）。
 - 没有覆盖用户当前正在使用的 Hermes 技能链接（仍指向旧 v3.0 文件夹），也没有往用户 WorkBuddy 的 `~/.workbuddy-ai/skills` 写入技能；原 v3.0 文件夹与其 `data/` 完全未动。确认要切换线上技能时运行 README 第二节的两条 `scripts/install.py` 命令即可。
+
+## 六、可移植性与稳健性增补（2026-12-27，仍为 v3.1，不改 S1–S8 骨架/确认点/Schema/模板字段）
+
+1. **路径可移植**：8 个共享技能与 `hermes/yongsheng-leadgen/` 中所有本机绝对路径改为 `{{PACK_ROOT}}` 占位符（`install.py` 复制到各 Agent 时替换为真实包根并校验无残留）；`workflows/` 与文档改为包内相对路径；`yslg.py export-xlsx` 默认模板改为 `--template` → `<HOME>/templates/*.xlsx` → `<PACK>/templates/*.xlsx`（原模板副本已入包 `templates/`），不再写死 D 盘路径；`schemas/template_fields.json` 的 `source_workbook` 改为包内相对路径。
+2. **共享技能去平台化**：删除 `lead-gen-orchestrator`/`lead-search`/`lead-evaluator`/`contact-finder` 等处的 WorkBuddy/Hermes 工具专名；新增 `workflows/capability_map.md`（`web_search / web_fetch / subagent / shell / write_file / read_file / skill_load / schedule` × 9 平台映射与边界）。
+3. **统一安装器 `install.py`**（根目录；`scripts/install.py` 变为转发兼容入口）：目标 `workbuddy / workbuddy-legacy / hermes / claude / agents / zcode / kimicode / dsh / custom / prompt`，支持 `auto`（探测本机已有 Agent）、`all`、逗号分隔多目标、`--project-dir`、`--mode copy|link`（Windows 无权限自动回退 copy）、`--dry-run`、`--list-targets`、`--out`（prompt 单文件引导）；旧目录移入**技能发现目录之外**的备份目录（`<技能根父目录>/.leadgen_skill_backups/<技能根名>/<名>-<时间戳>/`，避免 Hermes 等把备份里的 SKILL.md 当成重复技能；旧式内置备份自动迁移，占用时退化为复制+改名为 SKILL.md.bak）；安装后校验 frontmatter 与占位符替换；`pack-manifest.json` 作为版本/技能/目标/分发规则的唯一元数据。
+4. **分发与隐私**：新增 `scripts/build_dist.py`（`dist/ys-trade-agent-v3.1/` + `.zip`，排除 `data/`（保留 `data/README.md`）、`research/`、`tests/`、`.git`、`dist/`；校验无本机绝对路径、无业务数据）；`.gitattributes` 增加 `export-ignore`；可分发包约 0.9 MB（原仓库含 research/data 共 7 MB）。
+5. **工具健壮/精准/高效**：
+   - `yslg.py doctor`：Python/入口/知识库 6 文件/Schema 6 文件/9 技能 frontmatter/templates 模板/数据目录可写/文件锁/JSONL 可读/openpyxl 可用性一次自检（失败退出码 1）。
+   - `crm submit-review --markdown`、`crm review-card --markdown`、`crm review-cards <id...> [--markdown]`：工具直接输出固定五段确认卡文本（公司→评估→联系人→邮件全文→3/7/14 跟进 + draft_hash + 固定确认句），消除 Agent 自行拼格式漏段/漂移。
+   - `crm today --compact`：输出 `{count, overdue_count, by_action, by_status, tasks[]}`（去掉重复 `next_action` 长文本），88 条实测 33,875 → 23,819 B（-29.7%）。
+   - `lint email` 支持一次传多个文件（单文件输出不变；多文件 `{ok,count,failed,results[]}`），配合批量 S5 草稿。
+6. **文档与测试**：README 重写（包根相对命令 + 一键安装 + 分发）；`workflows/lead_generation.md` §七改为 capability_map/适配器索引；新增 `workflows/adapters/coding_agents.md`（Claude Code/Codex/ZCode/Kimi Code）；新增 `tests/test_portability.py`（13 项：静态可移植性、安装器多目标/项目级/Hermes 形状/prompt、dist 构建、doctor、新工具开关）；`test_v31.py` 模板核对改用包内模板。全套 34 项测试通过。

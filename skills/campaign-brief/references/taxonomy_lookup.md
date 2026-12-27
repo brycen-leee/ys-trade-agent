@@ -5,7 +5,7 @@
 
 ## 一、S1 首选：一条命令拿全（`kb pack`）
 ```bash
-python "D:/CNC_Foreign_Trade/ys-trade-agent/tools/yslg.py" kb pack "轮毂转接法兰 wheel brand" --region "Germany" --top 3
+python "{{PACK_ROOT}}/tools/yslg.py" kb pack "轮毂转接法兰 wheel brand" --region "Germany" --top 3
 ```
 一次返回（约 2–3 KB JSON，替代旧版分别跑 `resolve` + `scenario --short` + `terms` 三次工具往返）：
 - `matches[]`：`code, name, tier, origin, matched`；

@@ -13,6 +13,7 @@ v3.1 强化：
   - 漏斗按曾到达里程碑（含活动历史）统计，避免已放弃客户从历史转化中消失。
 
 运行：python tools/yslg.py ...（HOME 取 YSLG_HOME，否则脚本所在包根目录；--pretty 可放在任意位置）。
+自检：python tools/yslg.py doctor（检查 Python、知识库、Schema、技能、模板、数据目录与锁）。
 """
 import argparse
 import contextlib
@@ -45,6 +46,24 @@ _CACHE = {}
 def kb_dir():
     d = HOME / "knowledge"
     return d if d.is_dir() else (SCRIPT_PACK / "knowledge")
+
+
+SHARED_SKILLS = ["lead-gen-orchestrator", "campaign-brief", "lead-search", "lead-evaluator",
+                 "contact-finder", "cold-email-writer", "crm-keeper", "taxonomy-curator"]
+
+
+def _find_template(arg=""):
+    """模板解析顺序：--template 显式路径 → <HOME>/templates/*.xlsx → <PACK>/templates/*.xlsx。"""
+    if arg:
+        p = Path(arg)
+        return p if p.is_file() else None
+    for base in (HOME, SCRIPT_PACK):
+        tdir = base / "templates"
+        if tdir.is_dir():
+            cands = sorted(tdir.glob("*.xlsx"))
+            if cands:
+                return cands[0]
+    return None
 
 
 def emit(obj, pretty=False):
@@ -988,7 +1007,19 @@ def _email_lint(d):
 
 
 def cmd_lint_email(args):
-    out = _email_lint(_read_json_arg(args.input))
+    inputs = getattr(args, "input", None) or ["-"]
+    if len(inputs) == 1:
+        out = _email_lint(_read_json_arg(inputs[0]))
+        emit(out, args.pretty)
+        if not out["ok"]:
+            sys.exit(1)
+        return
+    results = []
+    for inp in inputs:
+        r = _email_lint(_read_json_arg(inp))
+        results.append({"file": inp, "ok": r["ok"], "word_count": r["word_count"], "issues": r["issues"]})
+    out = {"ok": all(r["ok"] for r in results), "count": len(results),
+           "failed": sum(1 for r in results if not r["ok"]), "results": results}
     emit(out, args.pretty)
     if not out["ok"]:
         sys.exit(1)
@@ -2158,13 +2189,112 @@ def _card_for_lead(lead, draft, contacts, camps=None, sup=None, date_str=None):
     return _build_review_card(lead, draft, contacts, camp, ready)
 
 
+CONFIRM_LINE = "请确认或修改以上内容，回复后我再继续；未确认前我不会进入下一步。"
+
+
+def _cv(x):
+    if x is None or x == "" or x == [] or x == {}:
+        return "—"
+    if isinstance(x, bool):
+        return "是" if x else "否"
+    return str(x)
+
+
+def _render_card_md(card):
+    """把确认卡 JSON 渲染为固定五段 Markdown 文本（与技能 §确认点② 口径一致）。"""
+    co = card.get("company") or {}
+    sc = card.get("scenario") or {}
+    ev = card.get("evaluation") or {}
+    ct = card.get("contact") or {}
+    dr = card.get("draft") or {}
+    ln = card.get("lint") or {}
+    src = co.get("source") or {}
+    out = []
+    out.append("#### 【%s】%s｜%s｜%s档 %s分｜%s" % (
+        _cv(card.get("lead_id")), _cv(co.get("name")), _cv(co.get("country")),
+        _cv(ev.get("grade")), _cv(ev.get("total_score")), _cv(card.get("status"))))
+    out.append("**① 公司**：%s｜官网 %s｜%s｜概况：%s｜客户类型：%s｜来源：%s｜搜索词：`%s`｜首见链接：%s｜场景：%s%s" % (
+        _cv(co.get("name")), _cv(co.get("website")), _cv(co.get("country")), _cv(co.get("overview")),
+        _cv(co.get("customer_type")), _cv(src.get("channel")), _cv(src.get("query")), _cv(src.get("url")),
+        _cv(sc.get("code")), ("｜" + str(sc.get("market_path"))) if sc.get("market_path") else ""))
+    opps = "；".join("%s(%s)" % (_cv(o.get("component")), _cv(o.get("fit")))
+                     for o in (ev.get("opportunities") or []) if isinstance(o, dict))
+    evs = "；".join("[%s](%s)" % (_cv(e.get("claim")), _cv(e.get("source_url")))
+                    for e in (ev.get("evidence") or []) if isinstance(e, dict))
+    out.append("**② 评估**：%s档 / %s分 / %s｜their_product：%s｜part_hypothesis：%s｜buying_context：%s｜yongsheng_proof：%s｜hook：%s（%s）｜零件机会：%s｜证据：%s" % (
+        _cv(ev.get("grade")), _cv(ev.get("total_score")), _cv(ev.get("decision")),
+        _cv(ev.get("their_product")), _cv(ev.get("part_hypothesis")), _cv(ev.get("buying_context")),
+        _cv(ev.get("yongsheng_proof")), _cv(ev.get("hook")), _cv(ev.get("hook_source_url")),
+        opps or "—", evs or "—"))
+    c3 = "**③ 联系人**：%s｜%s｜%s｜%s（%s）｜checked_at：%s｜联系人来源：%s｜邮箱来源：%s" % (
+        _cv(ct.get("name")), _cv(ct.get("title")), _cv(ct.get("email")), _cv(ct.get("confidence")),
+        _cv(ct.get("email_status")), _cv(ct.get("checked_at")), _cv(ct.get("contact_source_url")),
+        _cv(ct.get("email_source_url")))
+    extra = []
+    if ct.get("phone"):
+        extra.append("电话：" + str(ct.get("phone")))
+    if ct.get("whatsapp"):
+        extra.append("WhatsApp：" + str(ct.get("whatsapp")))
+    if ct.get("linkedin_profile_url"):
+        extra.append("LinkedIn：" + str(ct.get("linkedin_profile_url")))
+    if ct.get("contact_id"):
+        extra.append("contact_id：" + str(ct.get("contact_id")))
+    if ct.get("outreach_eligible") is not None:
+        extra.append("outreach_eligible：" + _cv(ct.get("outreach_eligible")))
+    out.append(c3 + ("｜" + "｜".join(extra) if extra else ""))
+    alt = dr.get("alt_subjects") or []
+    out.append("**④ 邮件**（%s，默认无签名，词数 %s，lint.ok=%s）" % (
+        _cv(dr.get("language")), _cv(ln.get("word_count")), _cv(ln.get("ok"))))
+    out.append("主标题：%s｜备选1：%s｜备选2：%s" % (
+        _cv(dr.get("subject")),
+        _cv(alt[0] if len(alt) > 0 else None),
+        _cv(alt[1] if len(alt) > 1 else None)))
+    out.append("正文：")
+    for line in str(dr.get("body") or "").splitlines():
+        out.append("> " + line)
+    out.append("**⑤ 跟进**：")
+    for f in (dr.get("followups") or []):
+        if isinstance(f, dict):
+            out.append("- Day %s：%s" % (_cv(f.get("day")), _cv(f.get("body"))))
+    if card.get("draft_hash"):
+        out.append("draft_hash：%s" % card.get("draft_hash"))
+    issues = (card.get("readiness") or {}).get("issues") or []
+    if issues:
+        out.append("readiness.issues：%s" % json.dumps(issues, ensure_ascii=False))
+    out.append(CONFIRM_LINE)
+    return "\n".join(out)
+
+
 def cmd_crm_review_card(args):
     with data_lock():
         lead = next((r for r in _all_leads() if r.get("lead_id") == args.lead_id), None)
         if not lead:
             fail({"error": "lead_not_found", "lead_id": args.lead_id})
         draft = _load_draft_for(args.lead_id, draft_arg=args.draft)
-        emit(_card_for_lead(lead, draft, _all_contacts()), args.pretty)
+        card = _card_for_lead(lead, draft, _all_contacts())
+    if getattr(args, "markdown", False):
+        print(_render_card_md(card))
+    else:
+        emit(card, args.pretty)
+
+
+def cmd_crm_review_cards(args):
+    cards, missing = [], []
+    with data_lock():
+        leads = {r.get("lead_id"): r for r in _all_leads()}
+        contacts, camps, sup = _all_contacts(), _all_camps(), _active_suppressions()
+        for lid in args.lead_ids:
+            lead = leads.get(lid)
+            if not lead:
+                missing.append(lid)
+                continue
+            cards.append(_card_for_lead(lead, _load_draft_for(lid), contacts, camps, sup))
+    if missing:
+        fail({"error": "lead_not_found", "lead_ids": missing})
+    if getattr(args, "markdown", False):
+        print("\n\n".join(_render_card_md(c) for c in cards))
+    else:
+        emit({"count": len(cards), "cards": cards}, args.pretty)
 
 
 def cmd_crm_submit_review(args):
@@ -2204,7 +2334,10 @@ def cmd_crm_submit_review(args):
         _append_activities_locked(acts, today_str())
         card = _card_for_lead(lead, draft, contacts, sup=sup)
         card["draft_hash"] = dh
-        emit(card)
+    if getattr(args, "markdown", False):
+        print(_render_card_md(card))
+    else:
+        emit(card, args.pretty)
 
 
 def cmd_crm_approve_email(args):
@@ -2565,6 +2698,17 @@ def cmd_crm_today(args):
                           (chosen["contact_id"] if chosen and send_ready and chosen.get("email") == recip else None),
                           "send_ready": send_ready})
         tasks.sort(key=lambda x: (not x["overdue"], x["due"], x["lead_id"]))
+        if getattr(args, "compact", False):
+            by_action, by_status = {}, {}
+            short = []
+            for t in tasks:
+                by_action[t["action"]] = by_action.get(t["action"], 0) + 1
+                by_status[t["status"]] = by_status.get(t["status"], 0) + 1
+                short.append({k: t.get(k) for k in ("lead_id", "company", "website", "status", "action",
+                                                     "due", "overdue", "send_ready", "recipient")})
+            emit({"date": today, "count": len(tasks), "overdue_count": sum(1 for t in tasks if t["overdue"]),
+                  "by_action": by_action, "by_status": by_status, "tasks": short}, args.pretty)
+            return
         emit({"date": today, "count": len(tasks), "tasks": tasks}, args.pretty)
 
 
@@ -2893,9 +3037,10 @@ def cmd_crm_export_xlsx(args):
         from openpyxl import load_workbook
     except Exception:
         fail({"error": "openpyxl_missing", "hint": "pip install openpyxl（仅导出 xlsx 需要；CRM 本身零第三方依赖）"})
-    tpl = Path(args.template) if args.template else Path(r"D:\CNC_Foreign_Trade\【Template-Concise】NingboYongshengMechinery_lead_generation.xlsx")
-    if not tpl.exists():
-        fail({"error": "template_not_found", "template": str(tpl)})
+    tpl = _find_template(args.template)
+    if tpl is None:
+        fail({"error": "template_not_found", "template": args.template or "",
+              "hint": "用 --template 指定 xlsx 模板，或把模板放到 <pack>/templates/*.xlsx"})
     with data_lock():
         leads_all, contacts_all, camps_all = _all_leads(), _all_contacts(), _all_camps()
         acts_all = _all_acts()
@@ -3213,6 +3358,81 @@ def cmd_kb_apply_patches(args):
 
 
 # =====================================================================  argparse
+def cmd_doctor(args):
+    """环境与包自检：Python、知识库、Schema、技能 frontmatter、模板、数据目录可写与锁。"""
+    checks = []
+
+    def add(name, ok, detail=""):
+        checks.append({"check": name, "ok": bool(ok), "detail": str(detail)[:200]})
+
+    add("python>=3.9", sys.version_info >= (3, 9), sys.version.split()[0])
+    add("entry", (SCRIPT_PACK / "tools" / "yslg.py").is_file(), str(SCRIPT_PACK))
+    for f in ("acquisition_index.jsonl", "market_taxonomy.json", "component_catalog.json",
+              "company_profile.json", "buyer_profiles.json", "search_rules.json"):
+        try:
+            p = kb_dir() / f
+            if f.endswith(".jsonl"):
+                rows = [json.loads(l) for l in p.read_text(encoding="utf-8").splitlines() if l.strip()]
+                add("knowledge:" + f, len(rows) > 0, "%d rows" % len(rows))
+            else:
+                json.loads(p.read_text(encoding="utf-8"))
+                add("knowledge:" + f, True, "ok")
+        except Exception as e:
+            add("knowledge:" + f, False, "%s: %s" % (type(e).__name__, str(e)[:100]))
+    for f in ("campaign_brief.v3.schema.json", "lead_record.v3.schema.json", "contact.v3.schema.json",
+              "activity.v3.schema.json", "template_fields.json", "template_to_v3_mapping.json"):
+        try:
+            json.loads((SCHEMA_DIR / f).read_text(encoding="utf-8"))
+            add("schema:" + f, True, "ok")
+        except Exception as e:
+            add("schema:" + f, False, "%s: %s" % (type(e).__name__, str(e)[:100]))
+    skill_bad = []
+    for name in SHARED_SKILLS + ["yongsheng-leadgen"]:
+        cand = [HOME / "skills" / name / "SKILL.md", SCRIPT_PACK / "skills" / name / "SKILL.md",
+                SCRIPT_PACK / "hermes" / name / "SKILL.md"]
+        p = next((x for x in cand if x.is_file()), None)
+        if not p:
+            skill_bad.append("missing:" + name)
+            continue
+        txt = p.read_text(encoding="utf-8")
+        parts = txt.split("---", 2)
+        if len(parts) < 3 or ("name: " + name) not in parts[1] or "description:" not in parts[1]:
+            skill_bad.append("bad_frontmatter:" + name)
+    add("skills(9)", not skill_bad, "ok" if not skill_bad else "; ".join(skill_bad))
+    tpl = _find_template(getattr(args, "template", "") or "")
+    add("template", tpl is not None, str(tpl or "missing templates/*.xlsx (only export-xlsx needs it)"))
+    try:
+        DATA.mkdir(parents=True, exist_ok=True)
+        probe = DATA / (".doctor-" + uuid.uuid4().hex[:6])
+        probe.write_text("ok", encoding="utf-8")
+        probe.unlink()
+        add("data_writable", True, str(DATA))
+    except Exception as e:
+        add("data_writable", False, "%s: %s" % (type(e).__name__, str(e)[:100]))
+    try:
+        with data_lock():
+            pass
+        add("data_lock", True, "ok")
+    except SystemExit:
+        add("data_lock", False, "lock failed")
+    except Exception as e:
+        add("data_lock", False, "%s: %s" % (type(e).__name__, str(e)[:100]))
+    try:
+        for nm, fn in (("leads", _all_leads), ("contacts", _all_contacts), ("campaigns", _all_camps)):
+            add("crm:" + nm, True, "%d rows" % len(fn()))
+    except SystemExit:
+        add("crm:jsonl", False, "corrupt data jsonl")
+    try:
+        import openpyxl  # noqa: F401
+        add("openpyxl(optional)", True, "available")
+    except Exception:
+        add("openpyxl(optional)", True, "not installed (only export-xlsx needs it)")
+    ok = all(c["ok"] for c in checks)
+    emit({"ok": ok, "version": "3.1", "pack": str(SCRIPT_PACK), "home": str(HOME), "checks": checks}, args.pretty)
+    if not ok:
+        sys.exit(1)
+
+
 def build_parser():
     p = argparse.ArgumentParser(prog="yslg.py", description="Yongsheng lead-generation deterministic toolkit v3.1 (stdlib only)")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -3243,9 +3463,10 @@ def build_parser():
     r = crms.add_parser("add-contact"); r.add_argument("input", nargs="?", default="-"); r.set_defaults(fn=cmd_crm_add_contact)
     r = crms.add_parser("update-contact"); r.add_argument("contact_id"); r.add_argument("input", nargs="?", default="-"); r.set_defaults(fn=cmd_crm_update_contact)
     r = crms.add_parser("status"); r.add_argument("lead_id"); r.add_argument("--to", required=True); r.add_argument("--reason", default=""); r.add_argument("--until", default=""); r.add_argument("--date", default=""); r.add_argument("--next-action", default=""); r.add_argument("--next-date", default=""); r.add_argument("--operator", default="agent"); r.add_argument("--force", action="store_true"); r.add_argument("--draft", default=""); r.add_argument("--amount", type=float, default=None); r.set_defaults(fn=cmd_crm_status)
-    r = crms.add_parser("submit-review"); r.add_argument("lead_id"); r.add_argument("draft", nargs="?", default=""); r.set_defaults(fn=cmd_crm_submit_review)
+    r = crms.add_parser("submit-review"); r.add_argument("lead_id"); r.add_argument("draft", nargs="?", default=""); r.add_argument("--markdown", action="store_true"); r.set_defaults(fn=cmd_crm_submit_review)
     r = crms.add_parser("approve-email"); r.add_argument("lead_id"); r.add_argument("--operator", default="user"); r.set_defaults(fn=cmd_crm_approve_email)
-    r = crms.add_parser("review-card"); r.add_argument("lead_id"); r.add_argument("draft", nargs="?", default=""); r.set_defaults(fn=cmd_crm_review_card)
+    r = crms.add_parser("review-card"); r.add_argument("lead_id"); r.add_argument("draft", nargs="?", default=""); r.add_argument("--markdown", action="store_true"); r.set_defaults(fn=cmd_crm_review_card)
+    r = crms.add_parser("review-cards"); r.add_argument("lead_ids", nargs="+"); r.add_argument("--markdown", action="store_true"); r.set_defaults(fn=cmd_crm_review_cards)
     r = crms.add_parser("decide-quote"); r.add_argument("lead_id"); r.add_argument("input", nargs="?", default="-"); r.add_argument("--date", default=""); r.add_argument("--record-only", action="store_true"); r.set_defaults(fn=cmd_crm_decide_quote)
     r = crms.add_parser("log-reply"); r.add_argument("lead_id"); r.add_argument("--type", required=True); r.add_argument("--summary", default=""); r.add_argument("--contact-id", default=""); r.add_argument("--email", default=""); r.add_argument("--date", default=""); r.add_argument("--operator", default="user"); r.add_argument("--suppress-domain", action="store_true"); r.set_defaults(fn=cmd_crm_log_reply)
     r = crms.add_parser("log-event"); r.add_argument("input", nargs="?", default="-"); r.set_defaults(fn=cmd_crm_log_event)
@@ -3255,7 +3476,7 @@ def build_parser():
     r = crms.add_parser("suppressions"); r.add_argument("--all", action="store_true"); r.set_defaults(fn=cmd_crm_suppressions)
     r = crms.add_parser("import-historical"); r.add_argument("file"); r.set_defaults(fn=cmd_crm_import_historical)
     r = crms.add_parser("migrate"); r.add_argument("--apply", action="store_true"); r.set_defaults(fn=cmd_crm_migrate)
-    r = crms.add_parser("today"); r.add_argument("--date", default=""); r.set_defaults(fn=cmd_crm_today)
+    r = crms.add_parser("today"); r.add_argument("--date", default=""); r.add_argument("--compact", action="store_true"); r.set_defaults(fn=cmd_crm_today)
     r = crms.add_parser("review"); r.add_argument("--campaign", default=""); r.add_argument("--date", default=""); r.set_defaults(fn=cmd_crm_review)
     r = crms.add_parser("export-xlsx"); r.add_argument("output"); r.add_argument("--template", default=""); r.add_argument("--campaign", default=""); r.set_defaults(fn=cmd_crm_export_xlsx)
 
@@ -3263,7 +3484,11 @@ def build_parser():
     lts = lt.add_subparsers(dest="lintcmd", required=True)
     r = lts.add_parser("terms"); r.add_argument("--query", action="append"); r.add_argument("--file", default=""); r.set_defaults(fn=cmd_lint_terms)
     r = lts.add_parser("matrix"); r.add_argument("input", nargs="?", default="-"); r.set_defaults(fn=cmd_lint_matrix)
-    r = lts.add_parser("email"); r.add_argument("input", nargs="?", default="-"); r.set_defaults(fn=cmd_lint_email)
+    r = lts.add_parser("email"); r.add_argument("input", nargs="*", default=None); r.set_defaults(fn=cmd_lint_email)
+
+    d = sub.add_parser("doctor", help="environment & pack self-check")
+    d.add_argument("--template", default="")
+    d.set_defaults(fn=cmd_doctor)
     return p
 
 

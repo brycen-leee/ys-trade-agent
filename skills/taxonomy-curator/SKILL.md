@@ -6,7 +6,7 @@ agent_created: true
 
 # 类目与知识维护（taxonomy-curator v3.1）
 
-> `$Y` = `python "D:/CNC_Foreign_Trade/ys-trade-agent/tools/yslg.py"`。
+> 包根 `{{PACK_ROOT}}`（install.py 安装时替换为真实绝对路径）；`$Y` = `python "{{PACK_ROOT}}/tools/yslg.py"`。
 > 独立按需运行（周/月复盘后或用户点名），日常获客 S1–S6 不加载。六类补丁的精确字段规则与 `add_scenario` 30 字段见 `references/patch_format.md`（写提案前读一次即可）。
 
 ## 1. 补丁生命周期（全程工具写，禁止手改文件）

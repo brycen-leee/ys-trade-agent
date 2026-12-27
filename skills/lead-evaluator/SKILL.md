@@ -6,7 +6,7 @@ agent_created: true
 
 # 线索调研评估（lead-evaluator v3.1）
 
-> `$Y` = `python "D:/CNC_Foreign_Trade/ys-trade-agent/tools/yslg.py"`。分数、档位、决策以 `score` / `apply-evaluations` 输出为准。
+> 包根 `{{PACK_ROOT}}`（install.py 安装时替换为真实绝对路径）；`$Y` = `python "{{PACK_ROOT}}/tools/yslg.py"`。分数、档位、决策以 `score` / `apply-evaluations` 输出为准。
 
 ## 0. 两种模式
 - **子代理模式**：只返回 `{"evaluations":[...最多5家]}` JSON（**不写 CRM、不用自己猜 grade/decision**）。
@@ -14,7 +14,7 @@ agent_created: true
 
 ## 1. 一次加载（省 token）
 - 每个子代理只查一次能力：`$Y kb profile --section capabilities`（算工艺匹配）和 `$Y kb profile --section proofs`（拿 `safe_proof_points`+`must_qualify` 写 proof）。客户分类映射需要时再查一次 `$Y kb rules --set buyers --compact`。禁止每家重复查或整读 `company_profile.json`。
-- 网页抽取限长：Hermes `web_extract(urls=[同公司≤5个], char_limit=2500)`；`WebFetch` prompt 限定「只提主营/材质/工艺/规模/采购岗位/公开联系方式事实 ≤250 字带 URL，不贴原文」。
+- 网页抽取限长（工具见 capability_map 的 `web_fetch` 行）：每家公司 ≤5 个 URL、每页 ≤2500 字符，或 prompt 限定「只提主营/材质/工艺/规模/采购岗位/公开联系方式事实 ≤250 字带 URL，不贴原文」。
 
 ## 2. 七类页面取证
 七类对应 `page` 枚举：`about`（About）、`products`（Products）、`applications`（Applications）、`manufacturing`（Manufacturing/Production）、`supplier`（Supplier/Procurement）、`contact`（Contact/Impressum）、`careers`（Careers）。

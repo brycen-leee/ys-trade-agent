@@ -1,7 +1,7 @@
 # 获客主流程（Workflow v3.1 · 平台无关说明）
 
 > 本文件定义 S1–S8 阶段顺序、交接物、串行写库边界、确认点与异常路径；不是引擎配置。执行细节在各 `SKILL.md`，确定性规则在 `tools/yslg.py`。
-> `$Y` = `python "D:/CNC_Foreign_Trade/ys-trade-agent/tools/yslg.py"`（Git 分支版默认路径；移动包后用新包内 `tools/yslg.py` 绝对路径，或用环境变量 `YSLG_HOME` 指定数据/知识根目录）。
+> 路径约定：本文在包根目录（`$PACK`）阅读，命令示例中的 `python tools/yslg.py` 均在包根执行；技能文件里的 `{{PACK_ROOT}}` 由 `install.py` 安装时替换为实际包根绝对路径；`YSLG_HOME` 仅用于测试隔离数据/知识根目录。
 
 ## 一、流程图（子代理不碰 CRM 写，总控串行写）
 
@@ -15,7 +15,7 @@
    │  ├─ 场景 tier=D（高准入暂不推荐）→ 说明门槛与替代场景，等用户明确继续（停）
    │  └─ 通过 → 总控 crm add-campaign（写 matrix_self_check、status=进行中）→ 不问用户直接进 S2
    ▼
-[S2 lead-search] 子代理搜索取证（web_search / WebSearch 为主，网页限长抽取）
+[S2 lead-search] 子代理用搜索能力取证（web_search；平台工具名见 capability_map，网页限长抽取）
    │             返回 lead_search_return（≤5家/子代理，无 lead_id，不写库）
    │  总控串行：合并 → crm add-lead（数组批量，原子事务；过滤重复/历史/suppression）→ 回填 lead_id
    ▼
@@ -59,7 +59,7 @@
 | S2 | 已自检计划 + 分配 2–4 组词 | `lead_search_return`（`candidates` ≤5，无 `lead_id`） | `crm dedupe`（可选预查）→ `crm add-lead`（数组） | 带 `lead_id` 的 `candidates`（每条含 `main_business`） | ≤3K/批 |
 | S3 | ≤5 家候选 + 场景 parts/titles/cert_gate | `evaluations`（`dims/competitor/email_brief` 等，无 `grade`） | `crm apply-evaluations`（单/数组） | 工具返回 `results[]`（含最终 `grade/tier/total_score/decision/status`） | ≤2K/批 |
 | S4 | `status=已评估-入围` 的 A/B 线索 | `contacts`（不含 `outreach_eligible`） | `crm add-contact`（数组） | 工具返回的 eligible 主联系人（必要时 `update-contact` 切主） | ≤1.5K/家 |
-| S5 | `email_brief`（6 字段）+ 可发主联系人 | `draft_email` + `lint.ok=true` | 写规范草稿 → `crm submit-review` | 确认卡 JSON（`company/scenario/evaluation/contact/draft/lint/readiness` + `draft_hash`） | ≤1K/封 |
+| S5 | `email_brief`（6 字段）+ 可发主联系人 | `draft_email` + `lint.ok=true` | 写规范草稿 → `crm submit-review --markdown` | 五段确认卡文本（含 `draft_hash`；JSON 同字段含 `company/scenario/evaluation/contact/draft/lint/readiness`） | ≤1K/封 |
 | ②→S6 | 用户批准与手动发送确认 | — | `crm approve-email` → `crm status --to 已发送` | `crm status` 变更摘要（含下一跟进日期） | ≤0.5K |
 | S7 | 回复内容 / 报价要素 | 用户在主会话确认 | `crm log-reply` / `crm decide-quote` | 最新 `status` 与 `next_action` | ≤1K |
 | S8 | `crm review` 与聚合词统计 | `taxonomy_patch`（proposal，无需 `patch_id/status`） | `kb propose-patches` → `approve-patches` → `apply-patches --apply` | `review_report`、补丁 ID 与合并摘要 | ≤2K |
@@ -81,7 +81,7 @@
 | A 完整获客 | 「我卖 X，开发 Y 地区的 Z」 | S1 自检 → S2 → S3 → S4(A/B) → S5 → ② → S6；客户回复后分流进 ③ |
 | B 增量补搜 | 「已有计划再补 20 家 / 换这组词搜」 | 读已有 campaign（确认 `matrix_self_check`）→ S2 → S3 合并入同 `campaign_id`；若修改矩阵本身则重跑 S1 lint + 同 ID `add-campaign` |
 | C 评估/复核补跑 | 「把待筛选和待复核的处理一下」 | 先跑 `crm today` 或本地筛选 `status=待筛选`：未评估的跑 S3；`needs_manual_review` 带官网列给用户或补证重评；C 档只列给用户决定，不自动挖联系人 |
-| D 跟进日 | 「今天跟进谁」/ 每日定时 | `crm today` → 按 `status` 与 `send_ready` 排表（发信类先看 `send_ready`）→ 用户确认后写/审对应跟进 → 用户手动发 → `crm status` 推进；客户回复随时先 `log-reply` |
+| D 跟进日 | 「今天跟进谁」/ 每日定时 | `crm today --compact` → 按 `status` 与 `send_ready` 排表（发信类先看 `send_ready`）→ 用户确认后写/审对应跟进 → 用户手动发 → `crm status` 推进；客户回复随时先 `log-reply` |
 | E 周复盘 | 「这周数据怎么样」 | `crm review [--campaign]` → 漏斗/回复率/废弃词/超期 A 档（带官网）→ 按需 `taxonomy-curator` 提案（不自动合并） |
 
 ## 五、异常路径（对应工具错误码）
@@ -105,14 +105,21 @@
 
 ## 六、每日 / 每周 / 每月节奏（均需用户同意后创建定时任务）
 
-- **每日**（只读清单）：`crm today` → 输出 D 路径清单（公司+官网+动作+`send_ready`）。定时任务绝不发邮件、不自动推进 `已发送`、不自动提交报价。
+- **每日**（只读清单）：`crm today --compact` → 输出 D 路径清单（公司+官网+动作+`send_ready`）。定时任务绝不发邮件、不自动推进 `已发送`、不自动提交报价。
 - **每周**：`crm review` → 漏斗（曾到达口径）、`sent_to_replied`、`wasted_keywords`、`overdue_a_details` → 建议下周场景与补证动作；补丁只走提案给用户批准。
 - **每月**：`taxonomy-curator` 审批合并当月 `approved` 补丁（工具自动备份 knowledge），跑 `kb pack`/`kb scenario --short`/`kb terms` 轻量回归，并提交 git 版本分支。
 
 ## 七、平台适配入口
 
-| 平台 | 适配文件 | 核心执行方式 |
+本流程平台无关：共享技能只声明「需要什么能力」，工具名统一查 `workflows/capability_map.md`；各平台适配文件只写工具签名、安装命令与本平台特有的坑。统一安装器 `install.py`（在包根目录运行）负责把技能（含工作流总控）装进各 Agent 并替换 `{{PACK_ROOT}}`：
+
+| 平台 | 适配文件 | `--target` |
 |---|---|---|
-| WorkBuddy | `workflows/adapters/workbuddy.md` + `scripts/install.py --target workbuddy` | 技能装 `~/.workbuddy-ai/skills/`；原生 `WebSearch/WebFetch` 为主；`Agent` 子代理隔离上下文（prompt 直接给 `$PACK/skills/.../SKILL.md` 路径即可读）；`Bash` 由总控串行写 CRM；`automation_update` 做只读每日/每周提醒 |
-| Hermes Agent | `workflows/adapters/hermes.md` + `hermes/yongsheng-leadgen/` | `yongsheng-leadgen` 主编排器 + 7 个阶段 skill 子代理（`delegate_task` 的 `tasks[]`、`output_schema`、后台异步结果、`subagent_id` 控制）；子代理不写 CRM；`web_search/web_extract` 限长抽取；`cronjob_manage` 只读定时 |
-| DeepSeek Harness | `workflows/adapters/deepseek_harness.md` + `workflows/harness_workflow.py` + `scripts/install.py --target custom` | 共享技能包与契约；Harness 提供子 Agent 调用适配成 `spawn_fn` 后即可用可运行的 `LeadGenWorkflow` 串阶段（已用 mock `spawn_fn` 测试全流程与两个人工暂停） |
+| WorkBuddy | `workflows/adapters/workbuddy.md` | `workbuddy`（旧目录 `workbuddy-legacy`） |
+| Hermes Agent | `workflows/adapters/hermes.md` + `hermes/yongsheng-leadgen/` | `hermes` |
+| Claude Code | `workflows/adapters/coding_agents.md` | `claude` |
+| Codex / 通用 Agent Skills | `workflows/adapters/coding_agents.md` | `agents`（`~/.agents/skills`） |
+| ZCode | `workflows/adapters/coding_agents.md` | `zcode` |
+| Kimi Code | `workflows/adapters/coding_agents.md` | `kimicode` |
+| DeepSeek Harness | `workflows/adapters/deepseek_harness.md` + `workflows/harness_workflow.py` | `dsh`（技能）、`workflows/harness_workflow.py`（编排） |
+| 其他 Agent / 纯聊天 | `--target custom --dest <目录>`；或 `--target prompt --out <文件>` 生成单文件引导提示 | `custom` / `prompt` |

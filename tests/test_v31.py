@@ -647,7 +647,7 @@ class TestInstallerAndTemplateFields(BaseTest):
         out_json = self.home / "fields.json"
         p = subprocess.run([sys.executable, str(PACK / "scripts/export_template_fields.py"), "--format", "json",
                             "--out", str(out_json), "--verify-template",
-                            r"D:\CNC_Foreign_Trade\【Template-Concise】NingboYongshengMechinery_lead_generation.xlsx"],
+                            str(PACK / "templates" / "Template-Concise_NingboYongshengMechinery_lead_generation.xlsx")],
                            capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(p.returncode, 0, p.stderr)
         res = json.loads(p.stdout)

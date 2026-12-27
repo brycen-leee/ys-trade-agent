@@ -6,14 +6,14 @@ agent_created: true
 
 # 获客计划（campaign-brief v3.1）
 
-> `$Y` = `python "D:/CNC_Foreign_Trade/ys-trade-agent/tools/yslg.py"`。临时 JSON 用 Write 写 UTF-8。
+> 包根 `{{PACK_ROOT}}`（install.py 安装时替换为真实绝对路径）；`$Y` = `python "{{PACK_ROOT}}/tools/yslg.py"`。临时 JSON 用 Write 写 UTF-8。
 
 ## 输入
 - `product_sold`（必填，我方定制零件/品类）、`region_target`（必填，目标国家/地区）、`category_hint`（可选客户品类英文词）。缺前两项一次问全。
 
 ## 步骤
 
-1. **零件机会四问**：按需 Read `$PACK/skills/campaign-brief/references/opportunity_analysis.md`。判断：① 非标金属定制件；② 可 CNC 车/铣；③ 中小批量适配；④ 有外购可能；⑤ 认证/材质门槛。
+1. **零件机会四问**：按需 Read `{{PACK_ROOT}}/skills/campaign-brief/references/opportunity_analysis.md`。判断：① 非标金属定制件；② 可 CNC 车/铣；③ 中小批量适配；④ 有外购可能；⑤ 认证/材质门槛。
    - ① 或 ② 为低 → 输出「不建议开发」+ 理由 + 替代切入件，**不建计划**。
    - 产出 `component_hypotheses` ≤5 条：`component_name, synonyms(英文), likely_materials, likely_processes, customization_reason, fit_level(high/medium/low)`（可加 `evidence_or_assumption`）。
 2. **一次命令检索**：`$Y kb pack "<product_sold> <category_hint或英文提示>" --region "<region_target>" --top 3`。
@@ -21,7 +21,7 @@ agent_created: true
    - 未命中换英文产品词再试一次 `kb pack`；仍无命中走 `new_draft`（见下）。
    - 选主场景优先 `origin=user` 或贴合零件假设的高 `tier` 场景。若场景 **`tier="D"`**（高准入暂不推荐）：停下向用户说明门槛与替代场景，用户明确要求继续才往下做。
    - `cert_gate` 为高认证（ISO13485/IATF16949/AS9100/HAF601）时在 `notes` 标「S3 默认 hold，需 approve-hold 放行」。
-3. **生成 8–12 组矩阵**：结构细则按需 Read `$PACK/skills/campaign-brief/references/keyword_matrix.md`。
+3. **生成 8–12 组矩阵**：结构细则按需 Read `{{PACK_ROOT}}/skills/campaign-brief/references/keyword_matrix.md`。
    - `class` 五类执行组：`base/identity/signal/scene/channel`（`base+identity` 至少 1 组；`base` 若 `needs_rewrite=true` 先按场景 `buyers` 改写阳性买家块）。
    - 每组必含 7 键：`no`（唯一整数）、`class`、`query`、`negative`、`source`、`customer_type`、`expected_yield`：
      - `query` = `("产品A" OR "产品B") (身份词) (采购信号) <Region> -alibaba -made-in-china -"machine shop" ...`（多词地区加引号）。**不要 `-CNC` 一刀切**，阳性不含 `CNC machining/machine shop` 等同行词。

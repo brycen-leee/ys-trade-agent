@@ -1,7 +1,7 @@
 {
   "meta": {
     "name": "Ningbo Yongsheng Machinery lead generation template field dictionary",
-    "source_workbook": "D:\\CNC_Foreign_Trade\\【Template-Concise】NingboYongshengMechinery_lead_generation.xlsx",
+    "source_workbook": "templates/Template-Concise_NingboYongshengMechinery_lead_generation.xlsx",
     "extracted_from": "sheet《字段字典》《选项》《使用说明》《漏斗看板》+ 三张表表头行",
     "version": "template-v1.0 (extracted 2026-12-20)",
     "note": "本文件是原 xlsx 模板字段的机器可读版：字段名、顺序、类型、必填、枚举、填写方、说明、示例与原文一致；末尾 recommended_v3_delta 为 v3.0 建议增补，不改动原有字段。",

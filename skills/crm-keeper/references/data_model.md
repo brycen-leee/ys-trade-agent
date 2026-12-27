@@ -2,7 +2,7 @@
 
 > 原则：一家公司一条 `leads.jsonl`；联系人与活动是子记录；所有写入走 `yslg.py crm`（文件锁 + 原子替换 + 内置 Schema 校验）；Excel xlsx 只是派生视图。完整 JSON Schema 在 `schemas/` 四份 `*.v3.schema.json`（文件名保持 v3 兼容，内容已升 v3.1）。
 
-## 一、文件清单（`$PACK/data/`）
+## 一、文件清单（`{{PACK_ROOT}}/data/`）
 
 | 文件 | 粒度/主键 | 写入方式 |
 |---|---|---|

@@ -19,8 +19,8 @@ metadata:
 
 | 项 | 规则 |
 |---|---|
-| 工具路径 `YSLG` | Git 分支版默认 `D:/CNC_Foreign_Trade/ys-trade-agent/tools/yslg.py`。`yslg.py` 默认以自身所在包根目录作为数据/知识目录（即 Git 工作树根目录）；隔离测试才设 `YSLG_HOME`。**不要误用旧目录 `外贸获客Agent技能包_v3.0/tools/yslg.py`。** |
-| Shell | 本机 Hermes `terminal` 在 Windows 上是 PowerShell 语义。**每次 `terminal` 都是新 shell**：命令里直接写完整绝对路径 `python "D:/CNC_Foreign_Trade/ys-trade-agent/tools/yslg.py" ...`，不要依赖上一次会话设置的 `$PACK` 变量。 |
+| 工具路径 `YSLG` | `{{PACK_ROOT}}/tools/yslg.py`（安装时替换为真实包根）。`yslg.py` 以自身所在包根目录作为数据/知识目录；隔离测试才设 `YSLG_HOME`。 |
+| Shell | 本机 Hermes `terminal` 在 Windows 上是 PowerShell 语义。**每次 `terminal` 都是新 shell**：命令里直接写完整绝对路径 `python "{{PACK_ROOT}}/tools/yslg.py" ...`，不要依赖上一次会话设置的 `$PACK` 变量。 |
 | 临时 JSON 写文件 | 必须用 `write_file(path=..., content=...)` 写 UTF-8 JSON（路径放 `<包根>/data/work/<campaign_id>/...`）。**禁止用 PowerShell `>` 重定向中文 JSON**（Windows PowerShell 会写成 UTF-16 导致解析失败）。 |
 | 技能加载 | 子代理 context 写 `用 skill_view(name="<技能名>") 加载技能`；读参考文件用 `skill_view(name="<技能名>", file_path="references/xxx.md")`。不要写死 `~/.hermes/skills` 路径。 |
 | 网页工具 | 优先用 `web_search(query=..., limit=8)` 搜公司、`web_extract(urls=[...最多5个], char_limit=2500)` 抽正文（`char_limit` 务必设 2000–3000，默认 15000 太费 token）。JS 页面或搜索不可用再用 `browser_exec` / 浏览器工具。 |
@@ -45,7 +45,7 @@ metadata:
 
 ## 2. 阶段调度表（子代理不碰 CRM 写）
 
-命令缩写 `Y` = `python "D:/CNC_Foreign_Trade/ys-trade-agent/tools/yslg.py"`。
+命令缩写 `Y` = `python "{{PACK_ROOT}}/tools/yslg.py"`。
 
 | 阶段 | 子代理 goal / 技能 | 子代理输出 schema（`handoff_schemas.json`） | 子代理返回后**主会话串行执行** |
 |---|---|---|---|
@@ -80,8 +80,8 @@ metadata:
 
 | 任务 | `schedule` 示例 | `prompt` 要点（自包含） |
 |---|---|---|
-| 每日跟进清单 | `weekdays at 9am` | 「用 `terminal` 运行 `python "D:/CNC_Foreign_Trade/ys-trade-agent/tools/yslg.py" crm today`，输出今日到期任务表（线索ID、公司、官网、状态、动作、收件人、send_ready）以及 `needs_manual_review` 复核项；禁止发邮件、禁止推进 CRM 状态、禁止写开发信正文（等用户在交互会话逐条确认）。」 |
-| 周复盘 | `every friday at 5pm` | 「运行 `python "D:/CNC_Foreign_Trade/ys-trade-agent/tools/yslg.py" crm review`，输出漏斗、转化率、wasted_keywords、overdue_a_details 与下周建议；禁止改 knowledge、禁止代发邮件。」 |
+| 每日跟进清单 | `weekdays at 9am` | 「用 `terminal` 运行 `python "{{PACK_ROOT}}/tools/yslg.py" crm today`，输出今日到期任务表（线索ID、公司、官网、状态、动作、收件人、send_ready）以及 `needs_manual_review` 复核项；禁止发邮件、禁止推进 CRM 状态、禁止写开发信正文（等用户在交互会话逐条确认）。」 |
+| 周复盘 | `every friday at 5pm` | 「运行 `python "{{PACK_ROOT}}/tools/yslg.py" crm review`，输出漏斗、转化率、wasted_keywords、overdue_a_details 与下周建议；禁止改 knowledge、禁止代发邮件。」 |
 
 若 `crmjob` toolset 未启用（`cronjob_manage` 不可见），如实告知用户可在设置开启 cronjob，或改在交互会话手动触发。
 
