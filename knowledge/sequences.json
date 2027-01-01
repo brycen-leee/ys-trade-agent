@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "description": "跟进序列与到期时钟配置。卡片上的‘跟进天数’与 next_touch_at 由首封锚点日期 + 本序列计算，不让 LLM 记。followups[].step 必须取自 status 枚举（跟进1/跟进2/跟进3…），day 为距本轮首封的天数。",
+  "followups": [
+    {"step": "跟进1", "day": 3},
+    {"step": "跟进2", "day": 7},
+    {"step": "跟进3", "day": 14}
+  ],
+  "grace_days": 3,
+  "reply_next_days": 1,
+  "quote_next_days": 3
+}

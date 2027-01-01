@@ -4,13 +4,15 @@
 import argparse
 import sys
 
+from yslg.adapters.render.card_md import render_card_md, render_queue_md
 from yslg.domain.lint import cmd_lint_email, cmd_lint_matrix, cmd_lint_terms
 from yslg.domain.rules import OWNERS
 from yslg.domain.scoring import cmd_score
 from yslg.knowledge.patches import cmd_kb_apply_patches, cmd_kb_approve_patches, cmd_kb_propose_patches
 from yslg.knowledge.queries import cmd_kb_pack, cmd_kb_profile, cmd_kb_resolve, cmd_kb_rules, cmd_kb_scenario, cmd_kb_terms
-from yslg.output import fail
+from yslg.output import emit, fail
 from yslg.services.campaigns import cmd_crm_add_campaign
+from yslg.services.cards import get_card, tick, today_cards
 from yslg.services.contacts import cmd_crm_add_contact, cmd_crm_reassign_contact, cmd_crm_update_contact
 from yslg.services.doctor import cmd_doctor
 from yslg.services.export import cmd_crm_export_xlsx
@@ -71,7 +73,7 @@ def build_parser():
     r = crms.add_parser("suppressions"); r.add_argument("--all", action="store_true"); r.set_defaults(fn=cmd_crm_suppressions)
     r = crms.add_parser("import-historical"); r.add_argument("file"); r.set_defaults(fn=cmd_crm_import_historical)
     r = crms.add_parser("migrate"); r.add_argument("--apply", action="store_true"); r.set_defaults(fn=cmd_crm_migrate)
-    r = crms.add_parser("today"); r.add_argument("--date", default=""); r.add_argument("--compact", action="store_true"); r.set_defaults(fn=cmd_crm_today)
+    r = crms.add_parser("today"); r.add_argument("--date", default=""); r.add_argument("--compact", action="store_true"); r.add_argument("--format", choices=["json", "md"], default="json"); r.set_defaults(fn=cmd_today_view)
     r = crms.add_parser("review"); r.add_argument("--campaign", default=""); r.add_argument("--date", default=""); r.set_defaults(fn=cmd_crm_review)
     r = crms.add_parser("export-xlsx"); r.add_argument("output"); r.add_argument("--template", default=""); r.add_argument("--campaign", default=""); r.set_defaults(fn=cmd_crm_export_xlsx)
 
@@ -84,7 +86,35 @@ def build_parser():
     d = sub.add_parser("doctor", help="environment & pack self-check")
     d.add_argument("--template", default="")
     d.set_defaults(fn=cmd_doctor)
+
+    cd = sub.add_parser("card", help="lead card view (lifecycle / follow-up day / next touch)")
+    cd.add_argument("lead_id"); cd.add_argument("--date", default=""); cd.add_argument("--format", choices=["json", "md"], default="json"); cd.set_defaults(fn=cmd_card)
+    tk = sub.add_parser("tick", help="follow-up clock: due queue as cards (read-only, idempotent)")
+    tk.add_argument("--date", default=""); tk.add_argument("--format", choices=["json", "md"], default="json"); tk.set_defaults(fn=cmd_tick)
     return p
+
+
+def cmd_card(args):
+    card = get_card(args.lead_id, args.date or None)
+    if getattr(args, "format", "json") == "md":
+        print(render_card_md(card))
+    else:
+        emit(card, args.pretty)
+
+
+def cmd_tick(args):
+    data = tick(args.date or None)
+    if getattr(args, "format", "json") == "md":
+        print(render_queue_md(data))
+    else:
+        emit(data, args.pretty)
+
+
+def cmd_today_view(args):
+    if getattr(args, "format", "json") == "md":
+        print(render_queue_md(today_cards(args.date or None)))
+    else:
+        cmd_crm_today(args)
 
 
 def main():

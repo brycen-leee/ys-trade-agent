@@ -17,84 +17,95 @@ TODAY_ACTIONS = {
 }
 
 
-def cmd_crm_today(args):
-    with data_lock():
-        today = args.date or today_str()
-        leads, contacts, sup = _all_leads(), _all_contacts(), _active_suppressions()
-        prim = {}
-        for c in contacts:
-            if c.get("is_primary"):
-                prim[c["lead_id"]] = c
-        cs_by_lead = {}
-        for c in contacts:
-            cs_by_lead.setdefault(c.get("lead_id"), []).append(c)
-        tasks = []
-        for r in leads:
-            st = r.get("status", "")
-            if st in TERMINAL:
-                continue
-            if st == "暂停":
-                pu = r.get("pause_until") or ""
-                if pu and pu <= today:
-                    tasks.append({"lead_id": r["lead_id"], "company": r.get("company_name"),
-                                  "website": r.get("website"), "country": r.get("country_iso2") or r.get("country"),
-                                  "status": st, "action": "暂停到期：确认恢复或继续暂停", "next_action": r.get("next_action") or "",
-                                  "due": pu, "overdue": pu < today, "recipient": "", "send_ready": False})
-                continue
-            nd = r.get("next_action_date") or ""
-            if not nd or nd > today:
-                continue
-            due = True
-            if r.get("task_override"):
-                action = r["task_override"]
-            elif st == "待筛选":
-                if r.get("decision") == "nurture":
-                    action = "C档人工复核/培育（暂不挖联系人）"
-                elif r.get("decision") == "needs_manual_review":
-                    action = "人工复核/补证（见 next_action）"
-                else:
-                    action = "S3 评估"
+def _today_tasks(today, leads, contacts, sup):
+    prim = {}
+    for c in contacts:
+        if c.get("is_primary"):
+            prim[c["lead_id"]] = c
+    cs_by_lead = {}
+    for c in contacts:
+        cs_by_lead.setdefault(c.get("lead_id"), []).append(c)
+    tasks = []
+    for r in leads:
+        st = r.get("status", "")
+        if st in TERMINAL:
+            continue
+        if st == "暂停":
+            pu = r.get("pause_until") or ""
+            if pu and pu <= today:
+                tasks.append({"lead_id": r["lead_id"], "company": r.get("company_name"),
+                              "website": r.get("website"), "country": r.get("country_iso2") or r.get("country"),
+                              "status": st, "action": "暂停到期：确认恢复或继续暂停", "next_action": r.get("next_action") or "",
+                              "due": pu, "overdue": pu < today, "recipient": "", "send_ready": False})
+            continue
+        nd = r.get("next_action_date") or ""
+        if not nd or nd > today:
+            continue
+        due = True
+        if r.get("task_override"):
+            action = r["task_override"]
+        elif st == "待筛选":
+            if r.get("decision") == "nurture":
+                action = "C档人工复核/培育（暂不挖联系人）"
+            elif r.get("decision") == "needs_manual_review":
+                action = "人工复核/补证（见 next_action）"
             else:
-                action = TODAY_ACTIONS.get(st) or "检查线索下一步（见 next_action）"
-            cs = cs_by_lead.get(r["lead_id"], [])
-            chosen = prim.get(r["lead_id"])
-            if st in ("已挖联系人", "信待审核") and r.get("active_contact_id"):
-                ac = next((c for c in cs if c.get("contact_id") == r["active_contact_id"]), None)
-                chosen = ac or chosen
-            send_state = st in ("已挖联系人", "信待审核", "已发送", "跟进1", "跟进2")
-            recip, send_ready = "", None
-            if send_state:
-                ok_c = chosen if _contact_eligible_now(chosen, today, sup) else None
-                if not ok_c:
-                    ok_c = next((c for c in cs if _contact_eligible_now(c, today, sup)), None)
-                if ok_c:
-                    recip, send_ready = ok_c.get("email") or "", True
-                else:
-                    recip, send_ready = "", False
-                    if st in ("已挖联系人", "信待审核"):
-                        action = "无当前可发邮箱：先补验证/切换联系人"
-            elif st in ("已回复", "报价中"):
-                recip = (chosen or {}).get("email") or r.get("contact_email") or ""
-            tasks.append({"lead_id": r["lead_id"], "company": r.get("company_name"), "website": r.get("website"),
-                          "country": r.get("country_iso2") or r.get("country"), "status": st, "action": action,
-                          "next_action": r.get("next_action") or "", "due": nd, "overdue": nd < today,
-                          "recipient": recip, "contact_id": (chosen or {}).get("contact_id") if not send_state else
-                          (chosen["contact_id"] if chosen and send_ready and chosen.get("email") == recip else None),
-                          "send_ready": send_ready})
-        tasks.sort(key=lambda x: (not x["overdue"], x["due"], x["lead_id"]))
-        if getattr(args, "compact", False):
-            by_action, by_status = {}, {}
-            short = []
-            for t in tasks:
-                by_action[t["action"]] = by_action.get(t["action"], 0) + 1
-                by_status[t["status"]] = by_status.get(t["status"], 0) + 1
-                short.append({k: t.get(k) for k in ("lead_id", "company", "website", "status", "action",
-                                                     "due", "overdue", "send_ready", "recipient")})
-            emit({"date": today, "count": len(tasks), "overdue_count": sum(1 for t in tasks if t["overdue"]),
-                  "by_action": by_action, "by_status": by_status, "tasks": short}, args.pretty)
-            return
-        emit({"date": today, "count": len(tasks), "tasks": tasks}, args.pretty)
+                action = "S3 评估"
+        else:
+            action = TODAY_ACTIONS.get(st) or "检查线索下一步（见 next_action）"
+        cs = cs_by_lead.get(r["lead_id"], [])
+        chosen = prim.get(r["lead_id"])
+        if st in ("已挖联系人", "信待审核") and r.get("active_contact_id"):
+            ac = next((c for c in cs if c.get("contact_id") == r["active_contact_id"]), None)
+            chosen = ac or chosen
+        send_state = st in ("已挖联系人", "信待审核", "已发送", "跟进1", "跟进2")
+        recip, send_ready = "", None
+        if send_state:
+            ok_c = chosen if _contact_eligible_now(chosen, today, sup) else None
+            if not ok_c:
+                ok_c = next((c for c in cs if _contact_eligible_now(c, today, sup)), None)
+            if ok_c:
+                recip, send_ready = ok_c.get("email") or "", True
+            else:
+                recip, send_ready = "", False
+                if st in ("已挖联系人", "信待审核"):
+                    action = "无当前可发邮箱：先补验证/切换联系人"
+        elif st in ("已回复", "报价中"):
+            recip = (chosen or {}).get("email") or r.get("contact_email") or ""
+        tasks.append({"lead_id": r["lead_id"], "company": r.get("company_name"), "website": r.get("website"),
+                      "country": r.get("country_iso2") or r.get("country"), "status": st, "action": action,
+                      "next_action": r.get("next_action") or "", "due": nd, "overdue": nd < today,
+                      "recipient": recip, "contact_id": (chosen or {}).get("contact_id") if not send_state else
+                      (chosen["contact_id"] if chosen and send_ready and chosen.get("email") == recip else None),
+                      "send_ready": send_ready})
+    tasks.sort(key=lambda x: (not x["overdue"], x["due"], x["lead_id"]))
+    return tasks
 
+
+def build_today_data(today):
+    """Locked read: (payload, leads, acts) shared by `crm today` and card/tick views."""
+    with data_lock():
+        leads, contacts, sup = _all_leads(), _all_contacts(), _active_suppressions()
+        tasks = _today_tasks(today, leads, contacts, sup)
+        return {"date": today, "count": len(tasks), "tasks": tasks}, leads, _all_acts()
+
+
+def cmd_crm_today(args):
+    today = args.date or today_str()
+    data, _leads, _acts = build_today_data(today)
+    tasks = data["tasks"]
+    if getattr(args, "compact", False):
+        by_action, by_status = {}, {}
+        short = []
+        for t in tasks:
+            by_action[t["action"]] = by_action.get(t["action"], 0) + 1
+            by_status[t["status"]] = by_status.get(t["status"], 0) + 1
+            short.append({k: t.get(k) for k in ("lead_id", "company", "website", "status", "action",
+                                                 "due", "overdue", "send_ready", "recipient")})
+        emit({"date": today, "count": len(tasks), "overdue_count": sum(1 for t in tasks if t["overdue"]),
+              "by_action": by_action, "by_status": by_status, "tasks": short}, args.pretty)
+        return
+    emit(data, args.pretty)
 
 def _ever_status_sets(leads, acts):
     """返回每条线索曾到达状态集合（含当前状态与 status_changed 历史，剔除新线程假回退歧义）。"""

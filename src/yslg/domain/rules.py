@@ -2,10 +2,6 @@
 """status enums, transitions, next-action scheduling rules (pure)."""
 import re
 
-from yslg.domain.scoring import HIGH_CERT
-from yslg.util import add_days
-
-
 STATUS_ORDER = ["待筛选", "已评估-入围", "已评估-剔除", "已挖联系人", "信待审核", "已发送",
                 "跟进1", "跟进2", "跟进3", "已回复", "报价中", "已成交", "已放弃", "暂停"]
 
@@ -80,38 +76,7 @@ def _norm_source_channel(v):
 
 
 def _next_dates(status, today, lead=None):
-    lead = lead or {}
-    if status == "待筛选":
-        dec = lead.get("decision")
-        if dec == "needs_manual_review":
-            holds = lead.get("holds") or (["cert_gate"] if lead.get("cert_gate") in HIGH_CERT and "cert_gate" not in (lead.get("user_approved_holds") or []) else [])
-            if "cert_gate" in holds:
-                return ("确认点前置：确认高认证门槛是否投入（approve-hold cert_gate）", today)
-            if "suspected_competitor" in (lead.get("holds") or []) or lead.get("competitor_state") == "suspected":
-                return ("人工判定是否同行（主营卖产品还是卖加工）后重评", today)
-            return ("人工复核/补证待筛选线索（含维度依据，带官网）", today)
-        if dec == "nurture":
-            return ("C档人工复核/培育（确认后再进 S4）", today)
-        return ("S3 调研评估（七类页面+同行三态）", today)
-    if status == "已评估-入围":
-        return ("挖联系人（仅A/B档，S4）", today)
-    if status == "已挖联系人":
-        return ("写首封开发信并 submit-review 出确认卡", today)
-    if status == "信待审核":
-        return ("确认点②：逐封展示确认卡，用户批准后 approve-email", today)
-    anchor = lead.get("thread_first_sent_date") or lead.get("first_email_date") or today
-    if status == "已发送":
-        return ("跟进1（本轮首封 +3 天）", add_days(anchor, 3))
-    if status == "跟进1":
-        return ("跟进2（本轮首封 +7 天）", add_days(anchor, 7))
-    if status == "跟进2":
-        return ("跟进3（本轮首封 +14 天）", add_days(anchor, 14))
-    if status == "跟进3":
-        return ("宽限期（3天）后仍无回复则转已放弃-无回复", add_days(anchor, 17))
-    if status == "已回复":
-        return ("整理需求，确认点③报价拍板（decide-quote）", add_days(today, 1))
-    if status == "报价中":
-        return ("跟进报价结果", add_days(today, 3))
-    if status == "暂停":
-        return ("暂停到期：确认恢复或继续暂停", lead.get("pause_until") or "") if lead.get("pause_until") else ("", "")
-    return ("", "")
+    """Delegate to the sequence-configurable clock (defaults: 跟进1/2/3 = D+3/7/14, grace 3d)."""
+    from yslg.domain.schedule import next_dates
+    from yslg.knowledge.loader import load_sequences
+    return next_dates(status, today, lead, load_sequences())
