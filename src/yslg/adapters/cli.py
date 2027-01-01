@@ -91,7 +91,18 @@ def build_parser():
     cd.add_argument("lead_id"); cd.add_argument("--date", default=""); cd.add_argument("--format", choices=["json", "md"], default="json"); cd.set_defaults(fn=cmd_card)
     tk = sub.add_parser("tick", help="follow-up clock: due queue as cards (read-only, idempotent)")
     tk.add_argument("--date", default=""); tk.add_argument("--format", choices=["json", "md"], default="json"); tk.set_defaults(fn=cmd_tick)
+    mc = sub.add_parser("mcp", help="run MCP stdio server (needs extra: mcp)")
+    mc.set_defaults(fn=cmd_mcp)
     return p
+
+
+def cmd_mcp(args):
+    try:
+        from yslg.adapters.mcp_server import main as mcp_main
+    except ImportError as e:
+        fail({"error": "mcp_dependency_missing", "hint": "uv sync --extra mcp  (or pip install 'yslg[mcp]')",
+              "detail": str(e)[:200]})
+    mcp_main()
 
 
 def cmd_card(args):
