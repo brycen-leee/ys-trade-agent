@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { LayoutGrid, List as ListIcon, Search, X } from "lucide-react";
+import { BookmarkPlus, LayoutGrid, List as ListIcon, Search, X } from "lucide-react";
 import { api } from "../api";
 import type { Card, LeadsIndexData } from "../types";
+import { ColumnSettings } from "../components/ColumnSettings";
 import { HeaderFilter } from "../components/HeaderFilter";
 import { LeadDrawer } from "../components/LeadDrawer";
-import { LeadTable, type Selection } from "../components/LeadTable";
-import { Empty, ErrorView } from "../components/ui";
+import { LEAD_TABLE_COLUMNS, LeadTable, type Selection } from "../components/LeadTable";
+import { Banner, Empty, ErrorView } from "../components/ui";
+import { useColumnPrefs } from "../hooks";
 import { useUI } from "../ui-context";
 
 const LIFECYCLES = ["待筛选", "已评估-入围", "已评估-剔除", "已挖联系人", "信待审核", "联系中", "已回复", "报价中", "已成交", "已放弃", "暂停"];
@@ -42,6 +44,7 @@ export function LeadsPage() {
   const navigate = useNavigate();
   const { leadId } = useParams();
   const [sp, setSp] = useSearchParams();
+  const prefs = useColumnPrefs();
 
   const q = sp.get("q") || "";
   const lifecycle = sp.get("lifecycle") || "";
@@ -77,6 +80,9 @@ export function LeadsPage() {
   const [data, setData] = useState<LeadsIndexData | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [busy, setBusy] = useState(false);
+  const [replyType, setReplyType] = useState("positive");
+  const [bulkMsg, setBulkMsg] = useState<string | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -113,8 +119,65 @@ export function LeadsPage() {
     allSelected: !!data && data.cards.length > 0 && selected.size === data.cards.length,
   };
 
+  async function runBulk(action: string, extra: Record<string, string> = {}) {
+    const ids = [...selected];
+    if (ids.length === 0) return;
+    let ext = { ...extra };
+    if (action === "pause") {
+      const r = window.prompt("暂停原因", "客户暂停");
+      if (r == null) return;
+      ext = { ...ext, reason: r.trim() };
+    }
+    if (action === "abandon") {
+      const r = window.prompt("放弃原因（邮箱失效/无回复/明确拒绝/无认证资质/价格不匹配/同行/其他）", "无回复");
+      if (r == null) return;
+      ext = { ...ext, reason: r.trim() };
+    }
+    setBusy(true);
+    setBulkMsg(null);
+    try {
+      const res = await api.bulk({ action, lead_ids: ids, date, ...ext });
+      const fails = res.failed.slice(0, 3).map((f) => `${f.lead_id}: ${f.error}`).join("; ");
+      setBulkMsg(`批量完成：成功 ${res.ok_count}，失败 ${res.failed_count}${fails ? "（" + fails + "）" : ""}`);
+      setSelected(new Set());
+      bump();
+    } catch (e: any) {
+      setBulkMsg("批量操作失败：" + JSON.stringify(e.payload || String(e)));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onSaveView() {
+    const params: Record<string, string> = {};
+    new URLSearchParams(sp).forEach((v, k) => {
+      if (v) params[k] = v;
+    });
+    if (Object.keys(params).length === 0) {
+      window.alert("先设置搜索 / 筛选 / 排序 / 分组条件，再保存为视图");
+      return;
+    }
+    const name = window.prompt("视图名称（同名覆盖）", "");
+    if (!name || !name.trim()) return;
+    try {
+      await api.viewSave(name.trim(), params);
+      setBulkMsg(`已保存视图「${name.trim()}」`);
+      bump();
+    } catch (e: any) {
+      window.alert("保存视图失败：" + JSON.stringify(e.payload || String(e)));
+    }
+  }
+
   const chips: { key: string; label: string; clear: () => void }[] = [];
-  if (q) chips.push({ key: "q", label: `搜索: ${q}`, clear: () => { update({ q: null }); setQInput(""); } });
+  if (q)
+    chips.push({
+      key: "q",
+      label: `搜索: ${q}`,
+      clear: () => {
+        update({ q: null });
+        setQInput("");
+      },
+    });
   if (lifecycle) chips.push({ key: "lifecycle", label: `状态: ${lifecycle}`, clear: () => update({ lifecycle: null }) });
   if (campaign) chips.push({ key: "campaign", label: `Campaign: ${campaign}`, clear: () => update({ campaign: null }) });
   if (overdue) chips.push({ key: "overdue", label: overdue === "1" ? "已逾期" : "未逾期", clear: () => update({ overdue: null }) });
@@ -139,6 +202,8 @@ export function LeadsPage() {
     contact: <HeaderFilter options={OUTREACH_OPTS} value={outreach} onSelect={(v) => update({ outreach: v || null })} />,
   };
 
+  const colPrefs = { isVisible: prefs.isVisible, widths: prefs.widths, setWidth: prefs.setWidth };
+
   return (
     <>
       <div className="panel">
@@ -162,16 +227,52 @@ export function LeadsPage() {
           <button className={"btn" + (grouped ? " primary" : "")} onClick={() => update({ grouped: grouped ? null : "1" })}>
             {grouped ? <ListIcon size={13} /> : <LayoutGrid size={13} />} {grouped ? "平铺列表" : "按状态分组"}
           </button>
-          {selected.size > 0 && (
-            <span className="cell-mut" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-              已选 {selected.size} 项
-              <button className="btn ghost" style={{ padding: "2px 6px" }} onClick={() => setSelected(new Set())}>
-                清除选择
-              </button>
-            </span>
-          )}
+          <ColumnSettings
+            cols={LEAD_TABLE_COLUMNS.filter((c) => c.key !== "task" && c.key !== "company")}
+            isVisible={prefs.isVisible}
+            toggle={prefs.toggle}
+            onResetWidths={prefs.resetWidths}
+          />
+          <button className="btn" onClick={onSaveView}>
+            <BookmarkPlus size={13} /> 保存视图
+          </button>
           <span className="count">{data ? `显示 ${data.count} / 共 ${data.total}` : ""}</span>
         </div>
+
+        {selected.size > 0 && (
+          <div className="bulkbar">
+            <span className="bulk-count">已选 {selected.size} 项</span>
+            <button className="btn" disabled={busy} onClick={() => runBulk("advance_followup")}>
+              推进跟进
+            </button>
+            <span className="bulk-reply">
+              <select className="select" value={replyType} onChange={(e) => setReplyType(e.target.value)}>
+                <option value="positive">正面询价</option>
+                <option value="info">索要资料</option>
+                <option value="unsubscribe">婉拒/退订</option>
+                <option value="bounce">退信</option>
+              </select>
+              <button className="btn" disabled={busy} onClick={() => runBulk("log_reply", { reply_type: replyType })}>
+                记录回复
+              </button>
+            </span>
+            <button className="btn" disabled={busy} onClick={() => runBulk("pause")}>
+              暂停
+            </button>
+            <button className="btn danger" disabled={busy} onClick={() => runBulk("abandon")}>
+              放弃
+            </button>
+            <button className="btn ghost" onClick={() => setSelected(new Set())}>
+              清除选择
+            </button>
+          </div>
+        )}
+
+        {bulkMsg && (
+          <div style={{ padding: "8px 12px 0" }}>
+            <Banner tone="ok">{bulkMsg}</Banner>
+          </div>
+        )}
 
         {chips.length > 0 && (
           <div className="filterbar">
@@ -183,7 +284,14 @@ export function LeadsPage() {
                 </button>
               </span>
             ))}
-            <button className="btn ghost" style={{ padding: "2px 8px", fontSize: 12 }} onClick={() => { update({ q: null, lifecycle: null, overdue: null, tier: null, outreach: null, campaign: null }); setQInput(""); }}>
+            <button
+              className="btn ghost"
+              style={{ padding: "2px 8px", fontSize: 12 }}
+              onClick={() => {
+                update({ q: null, lifecycle: null, overdue: null, tier: null, outreach: null, campaign: null });
+                setQInput("");
+              }}
+            >
               清除全部
             </button>
           </div>
@@ -208,12 +316,20 @@ export function LeadsPage() {
                 <div className="group-title" style={{ padding: "0 12px" }}>
                   {lc} <span className="n">{cards.length}</span>
                 </div>
-                <LeadTable cards={cards} onOpen={open} headerFilters={headerFilters} />
+                <LeadTable cards={cards} date={date} onOpen={open} onChanged={bump} headerFilters={headerFilters} colPrefs={colPrefs} />
               </div>
             ))}
           </>
         ) : (
-          <LeadTable cards={data.cards} onOpen={open} selection={selection} headerFilters={headerFilters} />
+          <LeadTable
+            cards={data.cards}
+            date={date}
+            onOpen={open}
+            onChanged={bump}
+            selection={selection}
+            headerFilters={headerFilters}
+            colPrefs={colPrefs}
+          />
         )}
       </div>
       {leadId && <LeadDrawer leadId={leadId} date={date} refreshKey={refreshKey} onClose={close} onChanged={bump} />}

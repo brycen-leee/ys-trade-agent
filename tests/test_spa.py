@@ -37,8 +37,13 @@ def _free_port():
     return port
 
 
-def _http(method, url, timeout=10):
-    req = urllib.request.Request(url, method=method)
+def _http(method, url, timeout=10, body=None):
+    data = None
+    headers = {}
+    if body is not None:
+        data = json.dumps(body, ensure_ascii=False).encode("utf-8")
+        headers["Content-Type"] = "application/json"
+    req = urllib.request.Request(url, data=data, method=method, headers=headers)
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return r.status, r.headers.get("content-type", ""), r.read().decode("utf-8")
@@ -169,6 +174,81 @@ class TestSpaServing(BaseTest):
         self.assertEqual(d["count"], 2)
         d = idx("date=2027-01-01&campaign=CAM-OTHER")
         self.assertEqual(d["count"], 0)
+
+
+    def test_allowed_targets_bulk_actions_and_saved_views(self):
+        from test_v31 import good_dims, good_eb
+        self.seed_camp()
+        l1 = self.seed_lead("bulk1.de", company_name="Bulk One")["lead_id"]
+        l2 = self.seed_lead("bulk2.de", company_name="Bulk Two")["lead_id"]
+        l3 = self.seed_lead("bulk3.de", company_name="Bulk Three")["lead_id"]
+        self.call(["crm", "apply-evaluations", "-"], {"lead_id": l1, "competitor": "not_competitor",
+                "dims": good_dims(), "email_brief": good_eb()})
+
+        # allowed_targets exposed on card
+        code, _, body = _http("GET", self.base + "/api/leads/%s?date=2027-01-01" % l1)
+        self.assertEqual(code, 200)
+        tg = json.loads(body)["allowed_targets"]
+        self.assertIn("已挖联系人", tg)
+        self.assertIn("暂停", tg)
+        self.assertIn("已放弃", tg)
+
+        # bulk pause
+        code, _, body = _http("POST", self.base + "/api/bulk", body={
+            "action": "pause", "lead_ids": [l1, l2], "reason": "客户度假", "date": "2027-01-01"})
+        self.assertEqual(code, 200, body)
+        rb = json.loads(body)
+        self.assertEqual(rb["ok_count"], 2)
+        self.assertEqual(rb["failed_count"], 0)
+        code, _, body = _http("GET", self.base + "/api/leads/%s?date=2027-01-01" % l1)
+        self.assertEqual(json.loads(body)["status"], "暂停")
+
+        # bulk abandon with valid lost reason
+        code, _, body = _http("POST", self.base + "/api/bulk", body={
+            "action": "abandon", "lead_ids": [l1], "reason": "无回复", "date": "2027-01-01"})
+        self.assertEqual(code, 200, body)
+        self.assertEqual(json.loads(body)["ok_count"], 1)
+        code, _, body = _http("GET", self.base + "/api/leads/%s?date=2027-01-01" % l1)
+        self.assertEqual(json.loads(body)["status"], "已放弃")
+
+        # advance_followup on a non-advanceable lead reports failure per lead
+        code, _, body = _http("POST", self.base + "/api/bulk", body={
+            "action": "advance_followup", "lead_ids": [l1], "date": "2027-01-01"})
+        self.assertEqual(code, 200)
+        rb = json.loads(body)
+        self.assertEqual(rb["failed_count"], 1)
+        self.assertEqual(rb["failed"][0]["error"], "not_advanceable")
+
+        # bulk log_reply aligns status (info -> 已回复)
+        code, _, body = _http("POST", self.base + "/api/bulk", body={
+            "action": "log_reply", "lead_ids": [l3], "reply_type": "info", "date": "2027-01-01"})
+        self.assertEqual(code, 200, body)
+        self.assertEqual(json.loads(body)["ok_count"], 1)
+        code, _, body = _http("GET", self.base + "/api/leads/%s?date=2027-01-01" % l3)
+        self.assertEqual(json.loads(body)["status"], "已回复")
+
+        # unknown bulk action rejected
+        code, _, body = _http("POST", self.base + "/api/bulk", body={"action": "nope", "lead_ids": [l2]})
+        self.assertEqual(code, 400)
+        self.assertEqual(json.loads(body)["error"], "unknown_bulk_action")
+
+        # saved views CRUD
+        code, _, body = _http("GET", self.base + "/api/views")
+        self.assertEqual(code, 200)
+        self.assertEqual(json.loads(body)["count"], 0)
+        code, _, body = _http("POST", self.base + "/api/views", body={
+            "name": "逾期可发", "params": {"overdue": "1", "outreach": "1", "sort": "overdue", "bogus": "x"}})
+        self.assertEqual(code, 200, body)
+        view = json.loads(body)
+        self.assertTrue(view["id"].startswith("VIEW-"))
+        self.assertNotIn("bogus", view["params"])
+        code, _, body = _http("GET", self.base + "/api/views")
+        self.assertEqual(json.loads(body)["count"], 1)
+        self.assertEqual(json.loads(body)["views"][0]["name"], "逾期可发")
+        code, _, body = _http("DELETE", self.base + "/api/views/" + view["id"])
+        self.assertEqual(code, 200, body)
+        code, _, body = _http("GET", self.base + "/api/views")
+        self.assertEqual(json.loads(body)["count"], 0)
 
 
 import urllib.parse  # noqa: E402

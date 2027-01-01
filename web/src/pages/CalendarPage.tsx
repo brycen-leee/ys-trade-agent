@@ -45,7 +45,7 @@ export function CalendarPage() {
               <div className="group-title danger-title" style={{ padding: "10px 12px 0", margin: 0 }}>
                 已逾期未处理 <span className="n">{data.overdue.length}</span>
               </div>
-              <LeadTable cards={data.overdue} onOpen={setOpenId} />
+              <LeadTable cards={data.overdue} date={date} onOpen={setOpenId} onChanged={bump} />
             </div>
           )}
           {daysWithCards.map((d) => (
@@ -53,7 +53,7 @@ export function CalendarPage() {
               <div className="group-title" style={{ padding: "10px 12px 0", margin: 0 }}>
                 {d.date} {d.date === date ? "（今天）" : ""} <span className="n">{d.cards.length} 条到期</span>
               </div>
-              <LeadTable cards={d.cards} onOpen={setOpenId} />
+              <LeadTable cards={d.cards} date={date} onOpen={setOpenId} onChanged={bump} />
             </div>
           ))}
         </>

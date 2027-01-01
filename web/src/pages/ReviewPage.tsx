@@ -38,7 +38,19 @@ export function ReviewPage() {
             开发信提交审核后会出现在这里，逐封看过确认卡再批准。
           </Empty>
         ) : (
-          <LeadTable cards={data.cards} onOpen={(id) => navigate("/review/" + id)} />
+          <>
+            <div className="toolbar">
+              <span style={{ fontWeight: 600, fontSize: 13 }}>待审核开发信</span>
+              <span className="count">共 {data.count} 封</span>
+            </div>
+            <LeadTable
+              cards={data.cards}
+              date={date}
+              onOpen={(id) => navigate("/review/" + id)}
+              onChanged={bump}
+              inlineStatus={false}
+            />
+          </>
         )}
       </div>
       {leadId && (

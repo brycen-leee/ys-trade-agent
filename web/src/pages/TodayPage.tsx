@@ -52,7 +52,7 @@ export function TodayPage() {
             <Link to="/calendar" style={{ color: "var(--accent)" }}>跟进日历</Link> 看后续排期。
           </Empty>
         ) : (
-          <LeadTable cards={data.cards} showTask onOpen={setOpenId} />
+          <LeadTable cards={data.cards} date={date} showTask onOpen={setOpenId} onChanged={bump} />
         )}
       </div>
       {openId && (

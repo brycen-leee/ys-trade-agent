@@ -17,7 +17,7 @@ import { ReviewPage } from "./pages/ReviewPage";
 import { CalendarPage } from "./pages/CalendarPage";
 import { CommandPalette } from "./components/CommandPalette";
 import { api } from "./api";
-import type { Campaign } from "./types";
+import type { Campaign, SavedView } from "./types";
 import { UIContext, localToday, useUI } from "./ui-context";
 
 const FILTER_KEYS = ["q", "lifecycle", "overdue", "tier", "outreach", "campaign", "grouped"];
@@ -48,6 +48,7 @@ function Shell() {
   const [wsOpen, setWsOpen] = useState(false);
   const wsRef = useRef<HTMLDivElement>(null);
   const [camps, setCamps] = useState<Campaign[]>([]);
+  const [views, setViews] = useState<SavedView[]>([]);
   const [paletteOpen, setPaletteOpen] = useState(false);
 
   useEffect(() => {
@@ -64,6 +65,10 @@ function Shell() {
     api
       .campaigns()
       .then((d) => live && setCamps(d.campaigns || []))
+      .catch(() => {});
+    api
+      .views()
+      .then((d) => live && setViews(d.views || []))
       .catch(() => {});
     return () => {
       live = false;
@@ -163,6 +168,32 @@ function Shell() {
             <SubItem to={"/leads?lifecycle=" + encodeURIComponent("信待审核")} label="信待审核" active={viewActive("/leads?lifecycle=" + encodeURIComponent("信待审核"))} />
             <SubItem to="/leads?outreach=1" label="仅可发联系人" active={viewActive("/leads?outreach=1")} />
             <SubItem to="/leads?grouped=1" label="按状态分组" active={viewActive("/leads?grouped=1")} />
+            <div className="subpanel-section">我的视图</div>
+            {views.length === 0 && <div className="subpanel-empty">暂无保存的视图</div>}
+            {views.map((v) => {
+              const qs = new URLSearchParams(v.params).toString();
+              const active = viewActive("/leads?" + qs);
+              return (
+                <div key={v.id} className={"subpanel-item" + (active ? " active" : "")}>
+                  <Link to={"/leads?" + qs} className="subpanel-label" style={{ flex: 1 }}>
+                    {v.name}
+                  </Link>
+                  <button
+                    className="cnt-btn"
+                    title="删除视图"
+                    onClick={async () => {
+                      if (!window.confirm("删除视图「" + v.name + "」？")) return;
+                      try {
+                        await api.viewDelete(v.id);
+                        bump();
+                      } catch {}
+                    }}
+                  >
+                    ×
+                  </button>
+                </div>
+              );
+            })}
             <div className="subpanel-section">Campaigns</div>
             {camps.length === 0 && <div className="subpanel-empty">暂无 campaign</div>}
             {camps.map((c) => (

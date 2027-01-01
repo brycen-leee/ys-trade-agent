@@ -1,4 +1,4 @@
-import type { Activity, CalendarData, Campaign, Card, LeadsIndexData, ReviewCardData, ReviewQueueData, TodayData } from "./types";
+import type { Activity, BulkResult, CalendarData, Campaign, Card, LeadsIndexData, ReviewCardData, ReviewQueueData, SavedView, TodayData } from "./types";
 
 const BASE = "/api";
 
@@ -68,4 +68,10 @@ export const api = {
     req<Record<string, unknown>>(`/leads/${encodeURIComponent(id)}/reply?${qs({ reply_type: replyType, date, operator: "user" })}`, { method: "POST" }),
   calendar: (date: string) => req<CalendarData>(`/calendar?${qs({ date, days: "14" })}`),
   campaigns: () => req<{ campaigns: Campaign[] }>("/campaigns"),
+  bulk: (payload: { action: string; lead_ids: string[]; date?: string; reply_type?: string; reason?: string; until?: string }) =>
+    req<BulkResult>("/bulk", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }),
+  views: () => req<{ count: number; views: SavedView[] }>("/views"),
+  viewSave: (name: string, params: Record<string, string>) =>
+    req<SavedView>("/views", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, params }) }),
+  viewDelete: (id: string) => req<Record<string, unknown>>(`/views/${encodeURIComponent(id)}`, { method: "DELETE" }),
 };

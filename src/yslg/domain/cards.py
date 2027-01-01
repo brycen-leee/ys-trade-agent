@@ -6,7 +6,7 @@ import re
 
 from yslg.domain.rules import ELIGIBLE_EMAIL, EMAIL_CONF_ZH, TERMINAL
 from yslg.domain.schedule import normalize_sequences
-from yslg.domain.state_machine import lifecycle_of, sequence_step_of
+from yslg.domain.state_machine import allowed_targets, lifecycle_of, sequence_step_of
 
 DONE_AFTER_REPLY = ("已回复", "报价中", "已成交")
 NOT_IN_QUEUE = TERMINAL | {"已评估-剔除"}
@@ -78,6 +78,7 @@ def build_card(lead, date_str, seq=None, recent_activities=None):
         "lifecycle": lifecycle_of(status),
         "status": status,
         "sequence_step": sequence_step_of(status),
+        "allowed_targets": allowed_targets(status, lead),
         "followup_day": followup_day,
         "touch_anchor": anchor,
         "next_touch_at": next_touch_at,

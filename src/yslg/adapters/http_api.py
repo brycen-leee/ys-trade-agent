@@ -26,6 +26,7 @@ from yslg.knowledge.loader import load_sequences
 from yslg.scheduler import scheduler_loop
 from yslg.services import reply as svc_reply
 from yslg.services import review as svc_review
+from yslg.services import saved_views as svc_views
 from yslg.services.cards import get_card, tick, today_cards
 from yslg.services.crm_core import _all_acts, _all_leads
 from yslg.services.views import board, calendar, campaign_list, leads_index, patch_list, review_queue, timeline
@@ -106,6 +107,53 @@ def _data_signature():
             files = sorted(drafts.glob("*.json"))
             sig.append(("drafts", len(files), max((f.stat().st_mtime_ns for f in files), default=0)))
     return tuple(sig)
+
+
+NEXT_STEP = {"已发送": "跟进1", "跟进1": "跟进2", "跟进2": "跟进3"}
+
+
+def _run_bulk(payload):
+    action = str(payload.get("action") or "")
+    lead_ids = [str(x) for x in (payload.get("lead_ids") or []) if str(x).strip()]
+    date = payload.get("date") or today_str()
+    reply_type = str(payload.get("reply_type") or "")
+    reason = str(payload.get("reason") or "")
+    until = str(payload.get("until") or "")
+    if action not in ("advance_followup", "log_reply", "pause", "abandon"):
+        return JSONResponse({"error": "unknown_bulk_action", "action": action,
+                             "allowed": ["advance_followup", "log_reply", "pause", "abandon"]}, status_code=400)
+    if not lead_ids:
+        return JSONResponse({"error": "lead_ids_required"}, status_code=400)
+    done, failed = [], []
+    for lid in lead_ids[:200]:
+        try:
+            if action == "advance_followup":
+                card = run_capture(get_card, lid, date)
+                nxt = NEXT_STEP.get(card.get("status") or "")
+                if not nxt:
+                    failed.append({"lead_id": lid, "error": "not_advanceable", "status": card.get("status")})
+                    continue
+                invoke(svc_review.cmd_crm_status, lead_id=lid, to=nxt, reason="", until="", date=date,
+                       next_action="", next_date="", operator="user", force=False, draft="", amount=None)
+                done.append({"lead_id": lid, "to": nxt})
+            elif action == "log_reply":
+                invoke(svc_reply.cmd_crm_log_reply, lead_id=lid, type=reply_type, summary="", contact_id="",
+                       email="", date=date, operator="user", suppress_domain=False)
+                done.append({"lead_id": lid, "reply_type": reply_type})
+            elif action == "pause":
+                invoke(svc_review.cmd_crm_status, lead_id=lid, to="暂停", reason=reason or "批量暂停", until=until,
+                       date=date, next_action="", next_date="", operator="user", force=False, draft="", amount=None)
+                done.append({"lead_id": lid, "to": "暂停"})
+            elif action == "abandon":
+                invoke(svc_review.cmd_crm_status, lead_id=lid, to="已放弃", reason=reason, until="",
+                       date=date, next_action="", next_date="", operator="user", force=False, draft="", amount=None)
+                done.append({"lead_id": lid, "to": "已放弃"})
+        except ToolError as e:
+            failed.append({"lead_id": lid, "error": e.payload.get("error", "failed"), "detail": e.payload})
+        except Exception as e:  # keep bulk going
+            failed.append({"lead_id": lid, "error": "unexpected", "detail": str(e)[:200]})
+    return {"action": action, "requested": len(lead_ids), "ok_count": len(done), "failed_count": len(failed),
+            "ok": done, "failed": failed}
 
 
 def create_app(enable_scheduler=False, interval=60):
@@ -212,6 +260,25 @@ def create_app(enable_scheduler=False, interval=60):
             return invoke(svc_reply.cmd_crm_log_reply, lead_id=lead_id, type=reply_type, summary=summary,
                           contact_id="", email="", date=date, operator=operator, suppress_domain=False)
         return _api(go)
+
+    @app.get("/api/views")
+    def api_views():
+        return _api(svc_views.list_views)
+
+    @app.post("/api/views")
+    def api_view_save(payload: dict):
+        return _api(lambda: svc_views.save_view(payload.get("name"), payload.get("params")))
+
+    @app.delete("/api/views/{view_id}")
+    def api_view_delete(view_id: str):
+        return _api(lambda: svc_views.delete_view(view_id))
+
+    @app.post("/api/bulk")
+    def api_bulk(payload: dict):
+        try:
+            return _run_bulk(payload)
+        except Exception as e:
+            return JSONResponse({"error": "unexpected_tool_error", "type": type(e).__name__, "detail": str(e)[:300]}, status_code=500)
 
     @app.get("/api/campaigns")
     def api_campaigns():

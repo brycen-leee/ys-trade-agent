@@ -29,6 +29,7 @@ export type Card = {
   owner?: string | null;
   lifecycle: string;
   status: string;
+  allowed_targets?: string[];
   sequence_step?: string | null;
   followup_day?: number | null;
   touch_anchor?: string | null;
@@ -149,4 +150,21 @@ export type Campaign = {
   scenario_code?: string | null;
   status?: string | null;
   leads: number;
+};
+
+export type SavedView = {
+  id: string;
+  name: string;
+  params: Record<string, string>;
+  created_at?: string;
+  updated_at?: string;
+};
+
+export type BulkResult = {
+  action: string;
+  requested: number;
+  ok_count: number;
+  failed_count: number;
+  ok: { lead_id: string; [k: string]: unknown }[];
+  failed: { lead_id: string; error: string; [k: string]: unknown }[];
 };
