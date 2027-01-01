@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_card.html" import card %}
+{% from "_list.html" import lead_table %}
 {% block title %}今日队列 · yslg{% endblock %}
 {% block content %}
 <h1>今日队列 {{ data.date }} <span class="muted">共 {{ data.count }} 项，逾期 {{ data.overdue_count }} ｜ 线索总数 {{ leads_total }}</span></h1>
@@ -13,8 +13,6 @@
   <div class="box muted">今日无到期事项（当前共 {{ leads_total }} 条线索）。可去 <a href="/board">看板</a> 或 <a href="/calendar">日历</a> 查看全部线索与后续跟进。</div>
   {% endif %}
 {% else %}
-<div class="grid">
-  {% for c in data.cards %}{{ card(c, date, true) }}{% endfor %}
-</div>
+{{ lead_table(data.cards, date, show_task=true) }}
 {% endif %}
 {% endblock %}

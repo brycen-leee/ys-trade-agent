@@ -1,0 +1,48 @@
+{% macro lead_table(cards, date, show_task=false, mode='lead') %}
+<table class="list">
+  <thead>
+    <tr>
+      <th style="width:26%">线索（ID / 公司 / 国家）</th>
+      <th style="width:16%">状态</th>
+      <th style="width:9%">跟进</th>
+      <th style="width:20%">下次跟进 / 动作</th>
+      <th style="width:10%">评级</th>
+      <th style="width:15%">联系人</th>
+      <th style="width:4%"></th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for c in cards %}
+    {% set url = ('/review/' ~ c.lead_id ~ '?date=' ~ date) if mode == 'review' else ('/leads/' ~ c.lead_id ~ '?date=' ~ date) %}
+    <tr class="{% if c.overdue %}row-overdue{% endif %}" data-href="{{ url }}">
+      <td>
+        <div class="lid">{{ c.lead_id }}</div>
+        <div class="co">{{ c.company_name or '—' }} <span class="muted">{{ c.country or '' }}</span></div>
+      </td>
+      <td>
+        <span class="chip st">{{ c.lifecycle }}</span>
+        {% if c.sequence_step %}<span class="chip">{{ c.sequence_step }}</span>{% endif %}
+      </td>
+      <td>{% if c.followup_day is not none %}第{{ c.followup_day }}天{% else %}<span class="muted">—</span>{% endif %}</td>
+      <td>
+        {% if c.next_touch_at %}{{ c.next_touch_at }}{% else %}<span class="muted">—</span>{% endif %}
+        {% if c.overdue %}<span class="chip danger">逾期{{ c.overdue_days }}天</span>{% endif %}
+        {% if show_task and c.task_action %}
+          <div class="muted">{{ c.task_action }}{% if c.task_overdue %}（逾期）{% endif %}</div>
+        {% elif c.next_action %}
+          <div class="muted">{{ c.next_action }}</div>
+        {% endif %}
+      </td>
+      <td>{% if c.tier %}{{ c.tier }}{% if c.grade %} / {{ c.grade }}档{% endif %}{% if c.fit_score is not none %} · {{ c.fit_score }}{% endif %}{% else %}<span class="muted">—</span>{% endif %}</td>
+      <td>
+        {% if c.contact and (c.contact.name or c.contact.email) %}
+          {{ c.contact.name or '—' }}
+          <div class="muted">{{ c.contact.email or '—' }}{% if c.contact.outreach_ready %} · 可发{% else %} · 不可发{% endif %}</div>
+        {% else %}<span class="muted">—</span>{% endif %}
+      </td>
+      <td class="row-act"><a class="btn" href="{{ url }}" data-stop="1">{{ '审核' if mode == 'review' else '详情' }}</a></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endmacro %}

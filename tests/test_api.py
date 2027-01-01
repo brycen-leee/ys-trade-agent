@@ -166,7 +166,7 @@ class TestWorkbenchApi(BaseTest):
                                  ("/leads/%s?date=2027-06-05" % lid_b, "时间线"),
                                  ("/review?date=2027-06-05", "审核队列"),
                                  ("/review/%s?date=2027-06-05" % lid_a, "批准发送"),
-                                 ("/board?date=2027-06-05", "线索看板"),
+                                 ("/board?date=2027-06-05", "线索列表"),
                                  ("/calendar?date=2027-06-01", "跟进日历"),
                                  ("/campaigns", "CAM-DE-HUB-01"),
                                  ("/patches", "知识补丁"),
