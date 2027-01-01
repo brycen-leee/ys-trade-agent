@@ -1,0 +1,90 @@
+# -*- coding: utf-8 -*-
+"""read-only projections for the local workbench: board / calendar / review queue / campaigns / patches."""
+import datetime as dt
+
+from yslg.config import DATA
+from yslg.domain.rules import TERMINAL
+from yslg.domain.state_machine import LIFECYCLE_ORDER
+from yslg.services.cards import lead_card
+from yslg.services.crm_core import _all_acts, _all_camps, _all_leads
+from yslg.store.jsonl import _load_jsonl, data_lock
+from yslg.util import today_str
+
+HIDDEN_FROM_QUEUE = TERMINAL | {"已评估-剔除"}
+
+
+def board(date_str=None):
+    date = date_str or today_str()
+    with data_lock():
+        leads, acts = _all_leads(), _all_acts()
+    cols = {lc: [] for lc in LIFECYCLE_ORDER}
+    for lead in leads:
+        card = lead_card(lead, acts, date)
+        cols.setdefault(card["lifecycle"], []).append(card)
+    for lc in cols:
+        cols[lc].sort(key=lambda c: (c.get("overdue") is not True, c.get("next_touch_at") or "9999", c["lead_id"]))
+    return {"date": date, "columns": [{"lifecycle": lc, "count": len(cols[lc]), "cards": cols[lc]}
+                                      for lc in cols]}
+
+
+def calendar(date_str=None, days=14):
+    date_str = date_str or today_str()
+    try:
+        start = dt.date.fromisoformat(date_str)
+    except Exception:
+        start = dt.date.today()
+    days = max(0, min(int(days or 14), 60))
+    end = start + dt.timedelta(days=days)
+    with data_lock():
+        leads, acts = _all_leads(), _all_acts()
+    buckets, overdue = {}, []
+    for lead in leads:
+        card = lead_card(lead, acts, start.isoformat())
+        if card["status"] in HIDDEN_FROM_QUEUE:
+            continue
+        nt = card.get("next_touch_at")
+        if not nt:
+            continue
+        try:
+            d = dt.date.fromisoformat(str(nt)[:10])
+        except Exception:
+            continue
+        if d < start:
+            overdue.append(card)
+        elif d <= end:
+            buckets.setdefault(d.isoformat(), []).append(card)
+    overdue.sort(key=lambda c: (c.get("next_touch_at") or "", c["lead_id"]))
+    day_list = []
+    for i in range(days + 1):
+        iso = (start + dt.timedelta(days=i)).isoformat()
+        day_list.append({"date": iso, "cards": buckets.get(iso, [])})
+    return {"start": start.isoformat(), "end": end.isoformat(), "days": day_list, "overdue": overdue}
+
+
+def review_queue(date_str=None):
+    date = date_str or today_str()
+    with data_lock():
+        leads, acts = _all_leads(), _all_acts()
+    cards = [lead_card(lead, acts, date) for lead in leads if lead.get("status") == "信待审核"]
+    cards.sort(key=lambda c: (c.get("next_touch_at") or "", c["lead_id"]))
+    return {"date": date, "count": len(cards), "cards": cards}
+
+
+def campaign_list():
+    with data_lock():
+        camps, leads = _all_camps(), _all_leads()
+    counts = {}
+    for l in leads:
+        cid = l.get("campaign_id")
+        counts[cid] = counts.get(cid, 0) + 1
+    return {"campaigns": [{"campaign_id": c.get("campaign_id"), "product_sold": c.get("product_sold"),
+                           "region_target": c.get("region_target"), "scenario_code": c.get("scenario_code"),
+                           "status": c.get("status"), "leads": counts.get(c.get("campaign_id"), 0)}
+                          for c in camps]}
+
+
+def patch_list():
+    with data_lock():
+        rows = _load_jsonl(DATA / "patches.jsonl")
+    rows = sorted(rows, key=lambda r: (str(r.get("proposed_at") or ""), str(r.get("patch_id") or "")), reverse=True)
+    return {"count": len(rows), "patches": rows}

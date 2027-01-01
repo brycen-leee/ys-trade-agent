@@ -1,0 +1,294 @@
+# -*- coding: utf-8 -*-
+"""Local workbench: FastAPI backend + Jinja2 pages + SSE refresh + daemon scheduler.
+
+Binds to 127.0.0.1 by default. Same core/services as CLI and MCP; every write goes through the
+same gated handlers (review gate, draft hash, quote gate, suppression).
+"""
+import asyncio
+import contextlib
+import datetime as dt
+import json
+import logging
+import os
+import tempfile
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
+from fastapi.templating import Jinja2Templates
+
+from yslg import __version__
+from yslg.adapters.capture import ToolError, invoke, run as run_capture
+from yslg.config import DATA, HOME, SCRIPT_PACK, kb_dir
+from yslg.knowledge.loader import load_sequences
+from yslg.scheduler import scheduler_loop
+from yslg.services import reply as svc_reply
+from yslg.services import review as svc_review
+from yslg.services.cards import get_card, tick, today_cards
+from yslg.services.crm_core import _all_acts
+from yslg.services.views import board, calendar, campaign_list, patch_list, review_queue
+from yslg.store.jsonl import data_lock
+from yslg.util import today_str
+
+TEMPLATES = Path(__file__).resolve().parent / "web" / "templates"
+
+
+def _parse_date(date_str):
+    if not date_str:
+        return today_str()
+    try:
+        dt.date.fromisoformat(str(date_str))
+    except Exception:
+        raise HTTPException(400, detail={"error": "invalid_date", "value": date_str})
+    return date_str
+
+
+def _status_for(payload):
+    return 404 if payload.get("error") == "lead_not_found" else 400
+
+
+def _api(fn):
+    try:
+        return JSONResponse(run_capture(fn))
+    except ToolError as e:
+        return JSONResponse(e.payload, status_code=_status_for(e.payload))
+    except HTTPException:
+        raise
+    except Exception as e:
+        return JSONResponse({"error": "unexpected_tool_error", "type": type(e).__name__, "detail": str(e)[:300]}, status_code=500)
+
+
+def _page(fn):
+    try:
+        return run_capture(fn)
+    except ToolError as e:
+        raise HTTPException(_status_for(e.payload), detail=e.payload)
+
+
+@contextlib.contextmanager
+def _input_file(payload):
+    fd, path = tempfile.mkstemp(prefix="yslg-api-", suffix=".json")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(payload, f, ensure_ascii=False)
+        yield path
+    finally:
+        try:
+            os.unlink(path)
+        except OSError:
+            pass
+
+
+def _timeline(lead_id, limit=30):
+    with data_lock():
+        acts = _all_acts()
+    rows = [a for a in acts if a.get("lead_id") == lead_id]
+    rows.sort(key=lambda a: (str(a.get("activity_date") or ""), str(a.get("activity_id") or "")), reverse=True)
+    return [{"activity_id": a.get("activity_id"), "date": a.get("activity_date"), "type": a.get("activity_type"),
+             "summary": a.get("summary"), "operator": a.get("operator"), "payload": a.get("payload")}
+            for a in rows[:limit]]
+
+
+def _data_signature():
+    sig = []
+    if DATA.is_dir():
+        for p in sorted(DATA.glob("*.jsonl")):
+            try:
+                st = p.stat()
+                sig.append((p.name, st.st_mtime_ns, st.st_size))
+            except OSError:
+                pass
+        drafts = DATA / "drafts"
+        if drafts.is_dir():
+            files = sorted(drafts.glob("*.json"))
+            sig.append(("drafts", len(files), max((f.stat().st_mtime_ns for f in files), default=0)))
+    return tuple(sig)
+
+
+def create_app(enable_scheduler=False, interval=60):
+    @asynccontextmanager
+    async def lifespan(app):
+        task = asyncio.create_task(scheduler_loop(interval)) if enable_scheduler else None
+        try:
+            yield
+        finally:
+            if task:
+                task.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await task
+
+    app = FastAPI(title="yslg workbench", version=__version__, lifespan=lifespan)
+    templates = Jinja2Templates(directory=str(TEMPLATES))
+
+    def render(name, request, **ctx):
+        ctx.setdefault("date", today_str())
+        ctx.setdefault("version", __version__)
+        return templates.TemplateResponse(request, name, ctx)
+
+    # ------------------------------------------------------------------ API
+    @app.get("/api/health")
+    def api_health():
+        return _api(lambda: {"ok": True, "version": __version__, "home": str(HOME)})
+
+    @app.get("/api/today")
+    def api_today(date: str = ""):
+        return _api(lambda: today_cards(_parse_date(date)))
+
+    @app.get("/api/tick")
+    def api_tick(date: str = ""):
+        return _api(lambda: tick(_parse_date(date)))
+
+    @app.get("/api/leads/{lead_id}")
+    def api_lead(lead_id: str, date: str = ""):
+        return _api(lambda: get_card(lead_id, _parse_date(date)))
+
+    @app.get("/api/board")
+    def api_board(date: str = ""):
+        return _api(lambda: board(_parse_date(date)))
+
+    @app.get("/api/calendar")
+    def api_calendar(date: str = "", days: int = 14):
+        return _api(lambda: calendar(_parse_date(date), days))
+
+    @app.get("/api/review-queue")
+    def api_review_queue(date: str = ""):
+        return _api(lambda: review_queue(_parse_date(date)))
+
+    @app.get("/api/review/{lead_id}")
+    def api_review(lead_id: str):
+        return _api(lambda: invoke(svc_review.cmd_crm_review_card, lead_id=lead_id, draft="", markdown=False))
+
+    @app.post("/api/review/{lead_id}/approve")
+    def api_review_approve(lead_id: str, operator: str = "user"):
+        return _api(lambda: invoke(svc_review.cmd_crm_approve_email, lead_id=lead_id, operator=operator))
+
+    @app.post("/api/review/{lead_id}/request-changes")
+    async def api_review_changes(lead_id: str, request: Request):
+        note = request.query_params.get("note") or ""
+        if not note:
+            raw = (await request.body()).decode("utf-8", "ignore")
+            note = raw.strip()[:500]
+        payload = {"lead_id": lead_id, "activity_type": "note",
+                   "summary": ("工作台：退回修改草稿 " + note).strip()[:300],
+                   "payload": {"note": note, "source": "workbench"}}
+
+        def go():
+            with _input_file(payload) as p:
+                return invoke(svc_reply.cmd_crm_log_event, input=p)
+        return _api(go)
+
+    @app.post("/api/leads/{lead_id}/status")
+    def api_status(lead_id: str, to: str, reason: str = "", until: str = "", date: str = "",
+                   next_action: str = "", next_date: str = "", operator: str = "user",
+                   amount: float | None = None):
+        def go():
+            return invoke(svc_review.cmd_crm_status, lead_id=lead_id, to=to, reason=reason, until=until,
+                          date=date, next_action=next_action, next_date=next_date, operator=operator,
+                          force=False, draft="", amount=amount)
+        return _api(go)
+
+    @app.post("/api/leads/{lead_id}/reply")
+    def api_reply(lead_id: str, reply_type: str, summary: str = "", date: str = "", operator: str = "user"):
+        def go():
+            return invoke(svc_reply.cmd_crm_log_reply, lead_id=lead_id, type=reply_type, summary=summary,
+                          contact_id="", email="", date=date, operator=operator, suppress_domain=False)
+        return _api(go)
+
+    @app.get("/api/campaigns")
+    def api_campaigns():
+        return _api(campaign_list)
+
+    @app.get("/api/patches")
+    def api_patches():
+        return _api(patch_list)
+
+    @app.get("/events")
+    async def events(request: Request):
+        async def gen():
+            last = _data_signature()
+            yield ": connected\n\n"
+            idle = 0.0
+            while not await request.is_disconnected():
+                await asyncio.sleep(1.5)
+                idle += 1.5
+                cur = _data_signature()
+                if cur != last:
+                    last = cur
+                    yield "event: refresh\ndata: {}\n\n"
+                elif idle >= 15:
+                    idle = 0.0
+                    yield ": ping\n\n"
+        return StreamingResponse(gen(), media_type="text/event-stream",
+                                 headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+    # ------------------------------------------------------------------ pages
+    @app.get("/", include_in_schema=False)
+    def index():
+        return RedirectResponse("/today")
+
+    @app.get("/today", response_class=HTMLResponse)
+    def page_today(request: Request, date: str = ""):
+        d = _parse_date(date)
+
+        def go():
+            data = today_cards(d)
+            return render("today.html", request, date=d, data=data)
+        return _page(go)
+
+    @app.get("/leads/{lead_id}", response_class=HTMLResponse)
+    def page_lead(request: Request, lead_id: str, date: str = ""):
+        d = _parse_date(date)
+
+        def go():
+            card = get_card(lead_id, d)
+            return render("lead.html", request, date=d, card=card, timeline=_timeline(lead_id))
+        return _page(go)
+
+    @app.get("/review", response_class=HTMLResponse)
+    def page_review_list(request: Request, date: str = ""):
+        d = _parse_date(date)
+        return render("review_list.html", request, date=d, data=review_queue(d))
+
+    @app.get("/review/{lead_id}", response_class=HTMLResponse)
+    def page_review(request: Request, lead_id: str, date: str = ""):
+        d = _parse_date(date)
+
+        def go():
+            card = invoke(svc_review.cmd_crm_review_card, lead_id=lead_id, draft="", markdown=False)
+            md = svc_review._render_card_md(card)
+            return render("review.html", request, date=d, lead_id=lead_id, card=card, md=md)
+        return _page(go)
+
+    @app.get("/board", response_class=HTMLResponse)
+    def page_board(request: Request, date: str = ""):
+        d = _parse_date(date)
+        return render("board.html", request, date=d, data=board(d))
+
+    @app.get("/calendar", response_class=HTMLResponse)
+    def page_calendar(request: Request, date: str = "", days: int = 14):
+        d = _parse_date(date)
+        return render("calendar.html", request, date=d, data=calendar(d, days))
+
+    @app.get("/campaigns", response_class=HTMLResponse)
+    def page_campaigns(request: Request):
+        return render("campaigns.html", request, data=campaign_list())
+
+    @app.get("/patches", response_class=HTMLResponse)
+    def page_patches(request: Request):
+        return render("patches.html", request, data=patch_list())
+
+    @app.get("/settings", response_class=HTMLResponse)
+    def page_settings(request: Request):
+        return render("settings.html", request, sequences=load_sequences(), home=str(HOME), pack=str(SCRIPT_PACK),
+                      kb=str(kb_dir()))
+
+    return app
+
+
+def serve(host="127.0.0.1", port=8765, interval=60, enable_scheduler=True):
+    import uvicorn
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+    os.environ.setdefault("YSLG_WORKBENCH_URL", "http://%s:%s" % (host, port))
+    app = create_app(enable_scheduler=enable_scheduler, interval=interval)
+    uvicorn.run(app, host=host, port=int(port), log_level="warning")

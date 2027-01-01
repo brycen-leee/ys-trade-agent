@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% from "_card.html" import card %}
+{% block title %}今日队列 · yslg{% endblock %}
+{% block content %}
+<h1>今日队列 {{ data.date }} <span class="muted">共 {{ data.count }} 项，逾期 {{ data.overdue_count }}</span></h1>
+{% if not data.cards %}
+  <div class="box muted">今日无到期事项。可去 <a href="/board">看板</a> 或 <a href="/calendar">日历</a> 查看后续跟进。</div>
+{% else %}
+<div class="grid">
+  {% for c in data.cards %}{{ card(c, date, true) }}{% endfor %}
+</div>
+{% endif %}
+{% endblock %}

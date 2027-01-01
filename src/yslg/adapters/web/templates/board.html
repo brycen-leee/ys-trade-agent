@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% from "_card.html" import card %}
+{% block title %}看板 · yslg{% endblock %}
+{% block content %}
+<h1>线索看板 {{ data.date }} <span class="muted">按生命周期（lifecycle）分组</span></h1>
+<div class="cols">
+  {% for col in data.columns %}
+    {% if col.count > 0 or col.lifecycle in ('待筛选', '联系中') %}
+    <div class="col">
+      <h2>{{ col.lifecycle }} <span class="muted">{{ col.count }}</span></h2>
+      {% for c in col.cards %}{{ card(c, date) }}{% endfor %}
+    </div>
+    {% endif %}
+  {% endfor %}
+</div>
+{% endblock %}

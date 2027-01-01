@@ -80,6 +80,6 @@ def cmd_doctor(args):
     except Exception:
         add("openpyxl(optional)", True, "not installed (only export-xlsx needs it)")
     ok = all(c["ok"] for c in checks)
-    emit({"ok": ok, "version": "3.1", "pack": str(SCRIPT_PACK), "home": str(HOME), "checks": checks}, args.pretty)
+    emit({"ok": ok, "version": "3.2.0.dev0", "pack": str(SCRIPT_PACK), "home": str(HOME), "checks": checks}, args.pretty)
     if not ok:
         sys.exit(1)

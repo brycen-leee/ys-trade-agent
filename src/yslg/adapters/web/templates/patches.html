@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}知识补丁 · yslg{% endblock %}
+{% block content %}
+<h1>知识补丁提案 <span class="muted">共 {{ data.count }} 条（批准/合并走 CLI 或 MCP：kb approve-patches / apply-patches）</span></h1>
+<table>
+  <tr><th>patch_id</th><th>状态</th><th>change_type</th><th>code</th><th>field</th><th>proposed_at</th><th>evidence</th></tr>
+  {% for p in data.patches %}
+  <tr>
+    <td>{{ p.patch_id }}</td>
+    <td>{{ p.status }}</td>
+    <td>{{ p.change_type }}</td>
+    <td>{{ p.code }}</td>
+    <td>{{ p.field or '—' }}</td>
+    <td>{{ p.proposed_at or '—' }}</td>
+    <td class="muted">{{ (p.evidence or '')[:120] }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% endblock %}

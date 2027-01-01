@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}{{ card.lead_id }} · yslg{% endblock %}
+{% block content %}
+<h1>【{{ card.lead_id }}】{{ card.company_name or '—' }} · {{ card.country or '—' }}</h1>
+
+<div class="box">
+  <div class="chips">
+    <span class="chip st">状态：{{ card.lifecycle }}</span>
+    {% if card.sequence_step %}<span class="chip">{{ card.sequence_step }}</span>{% endif %}
+    {% if card.followup_day is not none %}<span class="chip">第{{ card.followup_day }}天（首封 {{ card.touch_anchor }}）</span>{% endif %}
+    {% if card.overdue %}<span class="chip danger">逾期{{ card.overdue_days }}天</span>{% endif %}
+    {% if card.tier %}<span class="chip">{{ card.grade }}档 / Tier {{ card.tier }}{% if card.fit_score is not none %} / {{ card.fit_score }}分{% endif %}</span>{% endif %}
+  </div>
+  <div class="btns">
+    {% if card.status == '信待审核' %}
+      <a class="btn primary" href="/review/{{ card.lead_id }}?date={{ date }}">打开确认卡</a>
+      <button class="btn" data-post="/api/review/{{ card.lead_id }}/approve?operator=user" data-confirm="确认批准这封开发信？批准后仍需你手动发信">批准发送</button>
+    {% endif %}
+    {% if card.status == '已发送' %}
+      <button class="btn primary" data-post="/api/leads/{{ card.lead_id }}/status?to=跟进1&date={{ date }}&operator=user" data-confirm="确认已发出跟进1？">标记：跟进1 已发</button>
+    {% elif card.status == '跟进1' %}
+      <button class="btn primary" data-post="/api/leads/{{ card.lead_id }}/status?to=跟进2&date={{ date }}&operator=user" data-confirm="确认已发出跟进2？">标记：跟进2 已发</button>
+    {% elif card.status == '跟进2' %}
+      <button class="btn primary" data-post="/api/leads/{{ card.lead_id }}/status?to=跟进3&date={{ date }}&operator=user" data-confirm="确认已发出跟进3？">标记：跟进3 已发</button>
+    {% elif card.status == '跟进3' %}
+      <button class="btn danger" data-post="/api/leads/{{ card.lead_id }}/status?to=已放弃&reason=无回复&date={{ date }}&operator=user" data-confirm="宽限期满无回复，确认放弃？">放弃（无回复）</button>
+    {% endif %}
+    {% if card.status not in ('已放弃', '已成交') %}
+      <button class="btn" data-post="/api/leads/{{ card.lead_id }}/reply?reply_type=positive&date={{ date }}" data-confirm="记录：客户正面询价回复？">回复：正面询价</button>
+      <button class="btn" data-post="/api/leads/{{ card.lead_id }}/reply?reply_type=info&date={{ date }}" data-confirm="记录：客户索要更多资料？">回复：索要资料</button>
+      <button class="btn" data-post="/api/leads/{{ card.lead_id }}/reply?reply_type=unsubscribe&date={{ date }}" data-confirm="记录：客户婉拒/退订（将自动抑制该邮箱）？">回复：婉拒/退订</button>
+      <button class="btn" data-post="/api/leads/{{ card.lead_id }}/reply?reply_type=bounce&date={{ date }}" data-confirm="记录：退信（邮箱失效）？">退信</button>
+    {% endif %}
+  </div>
+  <div class="kv">
+    <div>下次跟进</div><div>{{ card.next_touch_at or '—' }}{% if card.next_action %} ｜ {{ card.next_action }}{% endif %}</div>
+    <div>联系人</div><div>{{ card.contact.name or '—' }}{% if card.contact.title %}（{{ card.contact.title }}）{% endif %} · {{ card.contact.email or '—' }} · {{ card.contact.email_confidence or '—' }} · {% if card.contact.outreach_ready %}可发{% else %}不可发{% endif %}</div>
+    <div>切入点</div><div>{{ card.hook or '—' }}</div>
+    <div>首见链接</div><div>{% if card.source_url %}<a href="{{ card.source_url }}" target="_blank" rel="noopener">{{ card.source_url }}</a>{% else %}—{% endif %}</div>
+    <div>官网</div><div>{{ card.website or card.domain or '—' }}</div>
+    <div>Campaign / owner</div><div>{{ card.campaign_id or '—' }} / {{ card.owner or '—' }}</div>
+    {% if card.paused %}<div>暂停</div><div>{{ card.paused.reason or '—' }}{% if card.paused.until %}，至 {{ card.paused.until }}{% endif %}</div>{% endif %}
+    <div>草稿哈希</div><div class="muted">{{ card.draft_hash or '—' }}</div>
+    <div>最近更新</div><div class="muted">{{ card.last_updated or '—' }}</div>
+  </div>
+</div>
+
+<div class="box">
+  <h2>跟进序列（由首封锚点 + knowledge/sequences.json 计算）</h2>
+  <table>
+    <tr><th>步序</th><th>距首封</th><th>到期日</th><th>状态</th></tr>
+    {% for s in card.schedule %}
+    <tr><td>{{ s.step }}</td><td>D+{{ s.day }}</td><td>{{ s.due or '—' }}</td><td>{% if s.done %}✓ 已完成{% else %}· 待执行{% endif %}</td></tr>
+    {% endfor %}
+  </table>
+</div>
+
+<div class="box">
+  <h2>时间线（最近 {{ timeline|length }} 条）</h2>
+  {% if not timeline %}<div class="muted">暂无活动记录</div>{% endif %}
+  {% for a in timeline %}
+  <div class="tl-item">
+    <div class="tl-head">{{ a.date }} · {{ a.activity_id }} · {{ a.operator or '—' }} · {{ a.type }}</div>
+    <div>{{ a.summary or '—' }}</div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}yslg 工作台{% endblock %}</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --line:#e3e6ea; --ink:#1f2937; --muted:#6b7280; --accent:#2563eb; --danger:#dc2626; --ok:#16a34a; }
+  * { box-sizing: border-box; }
+  body { margin:0; font: 14px/1.5 -apple-system, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; background:var(--bg); color:var(--ink); }
+  header { display:flex; flex-wrap:wrap; gap:12px; align-items:center; padding:10px 18px; background:#111827; color:#fff; position:sticky; top:0; z-index:5; }
+  header a { color:#cbd5e1; text-decoration:none; padding:4px 8px; border-radius:6px; }
+  header a.on, header a:hover { color:#fff; background:#374151; }
+  header .brand { font-weight:700; color:#fff; margin-right:8px; }
+  header .spacer { flex:1; }
+  header input[type=date] { padding:3px 6px; border-radius:6px; border:1px solid #4b5563; background:#1f2937; color:#fff; }
+  main { padding:18px; max-width:1400px; margin:0 auto; }
+  h1 { font-size:18px; margin:0 0 12px; }
+  h2 { font-size:15px; margin:0 0 8px; }
+  .muted { color:var(--muted); font-size:12px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(320px, 1fr)); gap:12px; }
+  .card { display:block; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px; color:inherit; text-decoration:none; }
+  a.card:hover { border-color:var(--accent); }
+  .card.overdue { border-left:4px solid var(--danger); }
+  .card-head { display:flex; gap:8px; align-items:baseline; margin-bottom:6px; }
+  .card-head .lid { font-family:ui-monospace, monospace; font-size:12px; color:var(--muted); }
+  .card-head .co { font-weight:600; }
+  .chips { display:flex; flex-wrap:wrap; gap:4px; margin:4px 0; }
+  .chip { font-size:12px; background:#eef2ff; color:#3730a3; border-radius:999px; padding:1px 8px; }
+  .chip.st { background:#dcfce7; color:#166534; }
+  .chip.danger { background:#fee2e2; color:#991b1b; }
+  .chip.warn { background:#fef3c7; color:#92400e; }
+  .line { font-size:13px; }
+  .btn { display:inline-block; border:1px solid var(--line); background:#fff; border-radius:8px; padding:4px 10px; cursor:pointer; font-size:13px; }
+  .btn:hover { border-color:var(--accent); color:var(--accent); }
+  .btn.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .btn.danger { color:var(--danger); border-color:#fca5a5; }
+  .btns { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0; }
+  .box { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; margin-bottom:14px; }
+  pre.md { background:#0b1220; color:#e5e7eb; padding:14px; border-radius:10px; overflow:auto; white-space:pre-wrap; font: 13px/1.6 ui-monospace, "SFMono-Regular", Menlo, monospace; }
+  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); font-size:13px; vertical-align:top; }
+  th { background:#f3f4f6; font-weight:600; }
+  .cols { display:flex; gap:12px; overflow-x:auto; align-items:flex-start; }
+  .col { min-width:260px; flex:0 0 260px; background:#eef0f3; border-radius:10px; padding:8px; }
+  .col h2 { display:flex; justify-content:space-between; font-size:13px; }
+  .col .card { margin-bottom:8px; padding:10px; }
+  .day { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px; margin-bottom:8px; }
+  .day.today { border-color:var(--accent); }
+  .day h2 { margin-bottom:6px; }
+  .err { background:#fee2e2; color:#991b1b; padding:10px; border-radius:8px; margin:8px 0; white-space:pre-wrap; }
+  .okmsg { background:#dcfce7; color:#166534; padding:10px; border-radius:8px; margin:8px 0; }
+  .kv { display:grid; grid-template-columns: 140px 1fr; gap:4px 12px; }
+  .kv div:nth-child(odd) { color:var(--muted); }
+  .tl-item { border-left:3px solid var(--line); padding:2px 0 8px 10px; margin-left:4px; }
+  .tl-item .tl-head { font-size:12px; color:var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <span class="brand">yslg 工作台</span>
+  <a href="/today" class="{% if request.url.path == '/today' %}on{% endif %}">今日队列</a>
+  <a href="/board" class="{% if request.url.path == '/board' %}on{% endif %}">看板</a>
+  <a href="/calendar" class="{% if request.url.path == '/calendar' %}on{% endif %}">日历</a>
+  <a href="/review" class="{% if request.url.path.startswith('/review') %}on{% endif %}">审核</a>
+  <a href="/campaigns" class="{% if request.url.path == '/campaigns' %}on{% endif %}">Campaign</a>
+  <a href="/patches" class="{% if request.url.path == '/patches' %}on{% endif %}">知识补丁</a>
+  <a href="/settings" class="{% if request.url.path == '/settings' %}on{% endif %}">设置</a>
+  <span class="spacer"></span>
+  <label class="muted" style="color:#9ca3af">日期 <input type="date" id="datePicker" value="{{ date }}"></label>
+  <span class="muted" style="color:#9ca3af">v{{ version }}</span>
+</header>
+<main>
+{% block content %}{% endblock %}
+</main>
+<script>
+(function () {
+  var dp = document.getElementById('datePicker');
+  if (dp) dp.addEventListener('change', function () {
+    var u = new URL(window.location.href); u.searchParams.set('date', dp.value); window.location.href = u.toString();
+  });
+  function showErr(msg) {
+    var box = document.getElementById('flash');
+    if (!box) { box = document.createElement('div'); box.id = 'flash'; document.querySelector('main').prepend(box); }
+    box.className = 'err'; box.textContent = typeof msg === 'string' ? msg : JSON.stringify(msg, null, 1);
+    box.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+  }
+  document.addEventListener('click', function (ev) {
+    var el = ev.target.closest('[data-post]');
+    if (!el) return;
+    ev.preventDefault();
+    if (el.dataset.confirm && !window.confirm(el.dataset.confirm)) return;
+    el.disabled = true;
+    fetch(el.dataset.post, {method: 'POST'}).then(function (r) { return r.json().then(function (j) { return {ok: r.ok, body: j}; }); })
+      .then(function (res) {
+        el.disabled = false;
+        if (res.ok) { window.location.reload(); } else { showErr(res.body); }
+      })
+      .catch(function (e) { el.disabled = false; showErr(String(e)); });
+  });
+  if (window.EventSource) {
+    var es = new EventSource('/events');
+    es.addEventListener('refresh', function () {
+      var a = document.activeElement;
+      if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA')) return;
+      window.location.reload();
+    });
+  }
+})();
+</script>
+</body>
+</html>

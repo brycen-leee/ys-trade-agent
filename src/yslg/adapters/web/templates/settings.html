@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}设置 · yslg{% endblock %}
+{% block content %}
+<h1>设置与路径</h1>
+<div class="box">
+  <h2>跟进序列（knowledge/sequences.json）</h2>
+  <pre class="md">{{ sequences | tojson(indent=2) }}</pre>
+</div>
+<div class="box">
+  <h2>路径</h2>
+  <div class="kv">
+    <div>pack</div><div>{{ pack }}</div>
+    <div>home (YSLG_HOME)</div><div>{{ home }}</div>
+    <div>knowledge</div><div>{{ kb }}</div>
+  </div>
+</div>
+{% endblock %}

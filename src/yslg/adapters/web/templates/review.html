@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}确认卡 {{ lead_id }} · yslg{% endblock %}
+{% block content %}
+<h1>S5 确认卡 · {{ lead_id }} <span class="muted">（{{ card.status }}｜readiness.ok={{ card.readiness.ok }}）</span></h1>
+<div class="box">
+  <div class="btns">
+    <button class="btn primary" data-post="/api/review/{{ lead_id }}/approve?operator=user" data-confirm="确认批准这封开发信？批准后仍需你手动发信，再回卡片标记已发送">批准发送</button>
+    <a class="btn" href="/leads/{{ lead_id }}?date={{ date }}">查看线索卡片</a>
+  </div>
+  {% if card.readiness and card.readiness.issues %}
+    <div class="err">readiness 缺项：{{ card.readiness.issues | tojson }}</div>
+  {% endif %}
+  <div class="btns" style="margin-top:8px">
+    <input id="note" placeholder="退回修改说明（可选）" style="flex:1;min-width:220px;padding:4px 8px;border:1px solid var(--line);border-radius:8px">
+    <button class="btn" id="rcBtn">退回修改</button>
+  </div>
+  <pre class="md">{{ md }}</pre>
+</div>
+<script>
+document.getElementById('rcBtn').addEventListener('click', function () {
+  var note = document.getElementById('note').value || '';
+  fetch('/api/review/{{ lead_id }}/request-changes?note=' + encodeURIComponent(note), {method: 'POST'})
+    .then(function (r) { return r.json().then(function (j) { return {ok: r.ok, body: j}; }); })
+    .then(function (res) {
+      if (res.ok) { alert('已记录退回修改意见'); window.location.reload(); }
+      else { alert(JSON.stringify(res.body)); }
+    });
+});
+</script>
+{% endblock %}

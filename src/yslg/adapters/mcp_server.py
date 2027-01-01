@@ -5,16 +5,15 @@ Every tool is a thin adapter over the existing services; all gates (schema valid
 gate, draft hash, suppression, confirm-gate credentials) stay enforced by the core.
 """
 import contextlib
-import io
 import json
 import os
 import tempfile
-from types import SimpleNamespace
 
 from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult, TextContent
 
 from yslg import __version__
+from yslg.adapters.capture import ToolError, invoke as _invoke, run as _run
 from yslg.adapters.render.card_md import render_card_md, render_queue_md
 from yslg.domain.lint import _email_lint
 from yslg.domain.scoring import _compute_score
@@ -28,44 +27,6 @@ from yslg.services import review as svc_review
 from yslg.services.cards import get_card as _get_card
 from yslg.services.cards import tick as _tick
 from yslg.services.cards import today_cards as _today_cards
-
-
-class _ToolError(Exception):
-    def __init__(self, payload):
-        self.payload = payload if isinstance(payload, dict) else {"error": str(payload)}
-        super().__init__(json.dumps(self.payload, ensure_ascii=False)[:300])
-
-
-def _parse_json(text):
-    text = (text or "").strip()
-    if not text:
-        return None
-    try:
-        return json.loads(text)
-    except Exception:
-        return None
-
-
-def _run(fn, *args, **kwargs):
-    """Call a library function or args-based command handler, capturing emit()/fail() stdout."""
-    buf = io.StringIO()
-    try:
-        with contextlib.redirect_stdout(buf):
-            result = fn(*args, **kwargs)
-    except SystemExit:
-        payload = _parse_json(buf.getvalue())
-        raise _ToolError(payload or {"error": "tool_failed"})
-    if result is not None:
-        return result
-    payload = _parse_json(buf.getvalue())
-    if payload is None:
-        raise _ToolError({"error": "empty_tool_output", "raw": buf.getvalue()[:300]})
-    return payload
-
-
-def _invoke(handler, **params):
-    params.setdefault("pretty", False)
-    return _run(handler, SimpleNamespace(**params))
 
 
 @contextlib.contextmanager
@@ -97,7 +58,7 @@ def _err(payload):
 def _guarded(fn):
     try:
         return fn()
-    except _ToolError as e:
+    except ToolError as e:
         return _err(e.payload)
     except SystemExit as e:
         return _err({"error": "tool_failed", "exit": getattr(e, "code", 1)})
@@ -268,7 +229,7 @@ def resource_today() -> str:
     try:
         data = _run(_today_cards, None)
         return render_queue_md(data)
-    except _ToolError as e:
+    except ToolError as e:
         return "错误：" + json.dumps(e.payload, ensure_ascii=False)
 
 
@@ -276,7 +237,7 @@ def resource_today() -> str:
 def resource_lead(lead_id: str) -> str:
     try:
         return render_card_md(_run(_get_card, lead_id, None))
-    except _ToolError as e:
+    except ToolError as e:
         return "错误：" + json.dumps(e.payload, ensure_ascii=False)
 
 
@@ -285,7 +246,7 @@ def resource_review(lead_id: str) -> str:
     try:
         card = _invoke(svc_review.cmd_crm_review_card, lead_id=lead_id, draft="", markdown=False)
         return svc_review._render_card_md(card)
-    except _ToolError as e:
+    except ToolError as e:
         return "错误：" + json.dumps(e.payload, ensure_ascii=False)
 
 

@@ -1,5 +1,10 @@
 # 甬升机械 · 外贸获客 Agent 技能包 v3.1
 
+> **v3.2.0.dev0（工作台化改造）**：`tools/yslg.py` 已拆为 `src/yslg` 分层包（domain/services/adapters，CLI 兼容），新增
+> 线索卡片与跟进时钟（`yslg card` / `yslg tick` / `crm today --format md`）、MCP stdio server（`yslg mcp`，zcode / Kimi Code /
+> DeepSeek Harness，见 `docs/mcp-setup.md`）与本地工作台（`yslg serve`，FastAPI + 页面 + SSE + 调度器）。
+> 架构见 `docs/architecture.md`，从 v3.1 的迁移与偏差见 `docs/migration.md`。以下原文为 v3.1 技能包说明，仍然有效。
+
 > 面向**非标精密 CNC 零件**外贸获客的「Skill + Workflow + Knowledge Assets + Data Contract + 确定性工具层」包。
 > 本仓库 `ys-trade-agent` 按分支管理演进：`v3.1` 在 `v3.0` 基线上强化执行可行性、并发安全、门禁强制、检索精度与 token 效率；本轮继续优化 **可移植性（任意 Agent 一键安装）** 与 **每步健壮性**（不改 S1–S8 骨架、确认点、Schema 与模板字段）。架构原则来源：`optimized_advice.md`（外部建议文档）。
 >

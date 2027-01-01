@@ -80,3 +80,11 @@ def dedupe_path():
 
 def DRAFTS_DIR():
     return DATA / "drafts"
+
+
+def workbench_url(lead_id=""):
+    """Base URL of the local workbench for card deep links ('' when not configured)."""
+    base = (os.environ.get("YSLG_WORKBENCH_URL") or "").strip().rstrip("/")
+    if not base:
+        return None
+    return base + ("/leads/" + lead_id if lead_id else "/today")

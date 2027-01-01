@@ -93,6 +93,10 @@ def build_parser():
     tk.add_argument("--date", default=""); tk.add_argument("--format", choices=["json", "md"], default="json"); tk.set_defaults(fn=cmd_tick)
     mc = sub.add_parser("mcp", help="run MCP stdio server (needs extra: mcp)")
     mc.set_defaults(fn=cmd_mcp)
+    sv = sub.add_parser("serve", help="run local workbench: HTTP API + UI + scheduler (needs extra: serve)")
+    sv.add_argument("--host", default="127.0.0.1"); sv.add_argument("--port", type=int, default=8765)
+    sv.add_argument("--interval", type=int, default=60); sv.add_argument("--no-scheduler", action="store_true")
+    sv.set_defaults(fn=cmd_serve)
     return p
 
 
@@ -103,6 +107,15 @@ def cmd_mcp(args):
         fail({"error": "mcp_dependency_missing", "hint": "uv sync --extra mcp  (or pip install 'yslg[mcp]')",
               "detail": str(e)[:200]})
     mcp_main()
+
+
+def cmd_serve(args):
+    try:
+        from yslg.adapters.http_api import serve
+    except ImportError as e:
+        fail({"error": "serve_dependency_missing", "hint": "uv sync --extra serve  (or pip install 'yslg[serve]')",
+              "detail": str(e)[:200]})
+    serve(host=args.host, port=args.port, interval=args.interval, enable_scheduler=not args.no_scheduler)
 
 
 def cmd_card(args):

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "_card.html" import card %}
+{% block title %}审核队列 · yslg{% endblock %}
+{% block content %}
+<h1>审核队列（确认点② S5 开发信） <span class="muted">共 {{ data.count }} 封待审核</span></h1>
+{% if not data.cards %}
+  <div class="box muted">当前没有「信待审核」的线索。</div>
+{% else %}
+<div class="grid">
+  {% for c in data.cards %}
+  <a class="card" href="/review/{{ c.lead_id }}?date={{ date }}">
+    <div class="card-head"><span class="lid">{{ c.lead_id }}</span><span class="co">{{ c.company_name or '—' }}</span></div>
+    <div class="chips"><span class="chip st">{{ c.lifecycle }}</span>{% if c.tier %}<span class="chip">{{ c.tier }}档</span>{% endif %}</div>
+    <div class="line">联系人：{{ c.contact.name or '—' }} · {{ c.contact.email or '—' }}</div>
+    <div class="muted">草稿哈希：{{ c.draft_hash or '—' }}</div>
+  </a>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

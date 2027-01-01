@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "_card.html" import card %}
+{% block title %}跟进日历 · yslg{% endblock %}
+{% block content %}
+<h1>跟进日历 {{ data.start }} ~ {{ data.end }}</h1>
+{% if data.overdue %}
+<div class="box">
+  <h2 style="color:var(--danger)">已逾期未处理（{{ data.overdue|length }}）</h2>
+  <div class="grid">{% for c in data.overdue %}{{ card(c, date) }}{% endfor %}</div>
+</div>
+{% endif %}
+{% for d in data.days %}
+<div class="day{% if d.date == date %} today{% endif %}">
+  <h2>{{ d.date }}{% if d.date == date %}（今天）{% endif %} <span class="muted">{{ d.cards|length }} 条到期</span></h2>
+  {% if d.cards %}
+  <div class="grid">{% for c in d.cards %}{{ card(c, date) }}{% endfor %}</div>
+  {% else %}
+  <div class="muted">—</div>
+  {% endif %}
+</div>
+{% endfor %}
+{% endblock %}

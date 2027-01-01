@@ -20,7 +20,8 @@ ALLOW = {
     "knowledge": {"config", "output", "util", "contracts", "domain", "store", "knowledge"},
     "store": {"config", "output", "util", "store"},
     "services": {"config", "output", "util", "contracts", "domain", "knowledge", "store", "services"},
-    "adapters": {"config", "output", "util", "contracts", "domain", "knowledge", "store", "services", "adapters"},
+    "scheduler": {"config", "output", "util", "contracts", "domain", "knowledge", "store", "services"},
+    "adapters": {"config", "output", "util", "contracts", "domain", "knowledge", "store", "services", "scheduler", "adapters"},
 }
 
 

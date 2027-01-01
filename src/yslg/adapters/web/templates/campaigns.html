@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Campaigns · yslg{% endblock %}
+{% block content %}
+<h1>Campaigns <span class="muted">共 {{ data.campaigns|length }} 个</span></h1>
+<table>
+  <tr><th>campaign_id</th><th>产品</th><th>目标地区</th><th>场景</th><th>状态</th><th>线索数</th></tr>
+  {% for c in data.campaigns %}
+  <tr><td>{{ c.campaign_id }}</td><td>{{ c.product_sold or '—' }}</td><td>{{ c.region_target or '—' }}</td><td>{{ c.scenario_code or '—' }}</td><td>{{ c.status or '—' }}</td><td>{{ c.leads }}</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

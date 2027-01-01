@@ -2,6 +2,7 @@
 """lead card / follow-up queue views over the CRM store (read-only projections)."""
 import datetime as dt
 
+from yslg.config import workbench_url
 from yslg.domain.cards import build_card
 from yslg.knowledge.loader import load_sequences
 from yslg.output import fail
@@ -18,9 +19,13 @@ def _recent_acts(acts, lead_id, limit=3):
              "summary": a.get("summary"), "operator": a.get("operator")} for a in rows[:limit]]
 
 
-def _lead_card(lead, acts, date_str):
-    return build_card(lead, date_str, seq=load_sequences(),
+def lead_card(lead, acts, date_str):
+    card = build_card(lead, date_str, seq=load_sequences(),
                       recent_activities=_recent_acts(acts, lead.get("lead_id")))
+    url = workbench_url(lead.get("lead_id") or "")
+    if url:
+        card["workbench_url"] = url
+    return card
 
 
 def get_card(lead_id, date_str=None):
@@ -31,7 +36,7 @@ def get_card(lead_id, date_str=None):
         lead = next((r for r in leads if r.get("lead_id") == lead_id), None)
         if not lead:
             fail({"error": "lead_not_found", "lead_id": lead_id})
-        return _lead_card(lead, acts, date)
+        return lead_card(lead, acts, date)
 
 
 def _check_date(date_str):
@@ -48,7 +53,7 @@ def _cards_for_tasks(date, data, leads, acts):
         lead = leads_by.get(t["lead_id"])
         if not lead:
             continue
-        c = _lead_card(lead, acts, date)
+        c = lead_card(lead, acts, date)
         c["task_action"] = t.get("action")
         c["task_due"] = t.get("due")
         c["task_overdue"] = t.get("overdue")

@@ -1,0 +1,16 @@
+{% macro card(c, date, show_task=false) %}
+<a class="card{% if c.overdue %} overdue{% endif %}" href="/leads/{{ c.lead_id }}?date={{ date }}">
+  <div class="card-head"><span class="lid">{{ c.lead_id }}</span><span class="co">{{ c.company_name or '—' }}</span><span class="muted">{{ c.country or '' }}</span></div>
+  <div class="chips">
+    <span class="chip st">{{ c.lifecycle }}</span>
+    {% if c.sequence_step %}<span class="chip">{{ c.sequence_step }}</span>{% endif %}
+    {% if c.followup_day is not none %}<span class="chip">第{{ c.followup_day }}天</span>{% endif %}
+    {% if c.overdue %}<span class="chip danger">逾期{{ c.overdue_days }}天</span>{% endif %}
+    {% if c.tier %}<span class="chip">{{ c.tier }}档{% if c.fit_score is not none %} · {{ c.fit_score }}分{% endif %}</span>{% endif %}
+    {% if show_task and c.task_overdue %}<span class="chip warn">今日到期</span>{% endif %}
+  </div>
+  <div class="line">下次跟进：{{ c.next_touch_at or '—' }}{% if show_task and c.task_action %} ｜ {{ c.task_action }}{% endif %}</div>
+  {% if c.next_action %}<div class="muted">下一步：{{ c.next_action }}</div>{% endif %}
+  {% if c.contact and (c.contact.name or c.contact.email) %}<div class="muted">联系人：{{ c.contact.name or '—' }} · {{ c.contact.email or '—' }}{% if c.contact.outreach_ready %}（可发）{% endif %}</div>{% endif %}
+</a>
+{% endmacro %}
