@@ -10,3 +10,5 @@ data/work/
 data/backups/
 data/.crm.lock
 runs/
+
+*.egg-info/
