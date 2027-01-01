@@ -86,3 +86,21 @@ src/yslg/
 - `decide-quote` / `status --to 报价中`：正数报价金额凭据（确认点③）。
 - `add-contact` / `today`：`outreach_eligible` 由 email_status + 90 天 + suppression 强制重算。
 - `add-lead` / `add-campaign` / `kb propose/approve/apply-patches`：schema 校验、矩阵自检、批准后才动知识库。
+
+## 6. 仓库组织：Prompt 层与代码同仓，以及拆分路径
+
+**为什么同仓**：v3.1 的设计单位就是一个"技能包（pack）"——`pack-manifest.json` 的 `entry_tool` 指向 `tools/yslg.py`，`install.py` 把 `skills/` 拷到各 Agent 技能目录并把 `{{PACK_ROOT}}` 替换回本包根，`workflows/harness_workflow.py` 按 `tools/yslg.py` 寻址，`knowledge/` 与 `schemas/` 也按包根相对定位（`config.py` 向上找含 `knowledge/`+`schemas/` 的目录）。因此 prompt 说明书、确定性工具、知识/契约同仓是原设计；v3.2 沿用并在内部划清边界：
+
+| 层 | 位置 | 角色 |
+|---|---|---|
+| 内核 | `src/yslg`、`tools/yslg.py` | 确定性状态/时钟/门禁/存储；不依赖任何 prompt |
+| Prompt 消费层 | `skills/`、`workflows/`、`hermes/` | Agent 执行说明，经 CLI 或 MCP 调内核 |
+| 知识/契约 | `knowledge/`、`schemas/`、`templates/` | 四维知识、Schema、跟进序列、xlsx 模板 |
+| 数据 | `data/`（或 `YSLG_HOME`） | JSONL 业务数据 |
+
+**若未来拆分**（触发：以 MCP 为主要入口、内核需独立发版、多人协作冲突）：
+1. `yslg-core` Python 包：`src/yslg` + 默认 `knowledge/`/`schemas/` 作 package data，独立发 `yslg mcp` / `yslg serve`；
+2. `ys-trade-agent-skills` 薄仓库：`skills/` `workflows/` `hermes/` `install.py` `pack-manifest.json`，入口改为已安装的 `yslg` 命令或 MCP；
+3. 过渡无需改内核：`YSLG_HOME` 已允许在数据根覆盖 `knowledge/`、`schemas/`，prompt 层只依赖 CLI/MCP 契约。
+
+当前不拆，避免破坏 v3.1 兼容面（`install.py`、Hermes 包、`harness_workflow.py`、既有测试）。
