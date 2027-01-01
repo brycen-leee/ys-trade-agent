@@ -2,7 +2,13 @@
 {% from "_card.html" import card %}
 {% block title %}看板 · yslg{% endblock %}
 {% block content %}
-<h1>线索看板 {{ data.date }} <span class="muted">按生命周期（lifecycle）分组</span></h1>
+<h1>线索看板 {{ data.date }} <span class="muted">共 {{ leads_total }} 条线索，按生命周期（lifecycle）分组</span></h1>
+{% if leads_total == 0 %}
+<div class="box">
+  <b>数据目录里还没有任何线索。</b>
+  <div class="muted" style="margin-top:6px">当前数据目录：<code>{{ data_home }}</code>。请确认 <code>YSLG_HOME</code> 是否指向含 <code>data/leads.jsonl</code> 的目录；或在仓库根直接运行 <code>uv run yslg doctor</code> 自检。</div>
+</div>
+{% else %}
 <div class="cols">
   {% for col in data.columns %}
     {% if col.count > 0 or col.lifecycle in ('待筛选', '联系中') %}
@@ -13,4 +19,5 @@
     {% endif %}
   {% endfor %}
 </div>
+{% endif %}
 {% endblock %}

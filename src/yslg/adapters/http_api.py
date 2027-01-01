@@ -26,7 +26,7 @@ from yslg.scheduler import scheduler_loop
 from yslg.services import reply as svc_reply
 from yslg.services import review as svc_review
 from yslg.services.cards import get_card, tick, today_cards
-from yslg.services.crm_core import _all_acts
+from yslg.services.crm_core import _all_acts, _all_leads
 from yslg.services.views import board, calendar, campaign_list, patch_list, review_queue
 from yslg.store.jsonl import data_lock
 from yslg.util import today_str
@@ -121,9 +121,15 @@ def create_app(enable_scheduler=False, interval=60):
     app = FastAPI(title="yslg workbench", version=__version__, lifespan=lifespan)
     templates = Jinja2Templates(directory=str(TEMPLATES))
 
+    def _leads_total():
+        with data_lock():
+            return len(_all_leads())
+
     def render(name, request, **ctx):
         ctx.setdefault("date", today_str())
         ctx.setdefault("version", __version__)
+        ctx.setdefault("data_home", str(DATA))
+        ctx.setdefault("leads_total", _leads_total())
         return templates.TemplateResponse(request, name, ctx)
 
     # ------------------------------------------------------------------ API
@@ -291,4 +297,6 @@ def serve(host="127.0.0.1", port=8765, interval=60, enable_scheduler=True):
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     os.environ.setdefault("YSLG_WORKBENCH_URL", "http://%s:%s" % (host, port))
     app = create_app(enable_scheduler=enable_scheduler, interval=interval)
-    uvicorn.run(app, host=host, port=int(port), log_level="warning")
+    print("yslg workbench: http://%s:%s  (data=%s, kb=%s, scheduler=%s/%ss)"
+          % (host, port, DATA, kb_dir(), "on" if enable_scheduler else "off", interval), flush=True)
+    uvicorn.run(app, host=host, port=int(port), log_level="info")

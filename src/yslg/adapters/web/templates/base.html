@@ -73,6 +73,7 @@
 <main>
 {% block content %}{% endblock %}
 </main>
+<footer class="muted" style="padding:10px 18px">数据目录：{{ data_home }} ｜ 线索总数：{{ leads_total }} ｜ MCP：<code>yslg mcp</code> ｜ CLI：<code>yslg card &lt;lead_id&gt; --format md</code></footer>
 <script>
 (function () {
   var dp = document.getElementById('datePicker');

@@ -2,9 +2,16 @@
 {% from "_card.html" import card %}
 {% block title %}今日队列 · yslg{% endblock %}
 {% block content %}
-<h1>今日队列 {{ data.date }} <span class="muted">共 {{ data.count }} 项，逾期 {{ data.overdue_count }}</span></h1>
+<h1>今日队列 {{ data.date }} <span class="muted">共 {{ data.count }} 项，逾期 {{ data.overdue_count }} ｜ 线索总数 {{ leads_total }}</span></h1>
 {% if not data.cards %}
-  <div class="box muted">今日无到期事项。可去 <a href="/board">看板</a> 或 <a href="/calendar">日历</a> 查看后续跟进。</div>
+  {% if leads_total == 0 %}
+  <div class="box">
+    <b>数据目录里还没有任何线索。</b>
+    <div class="muted" style="margin-top:6px">当前数据目录：<code>{{ data_home }}</code>。请确认 <code>YSLG_HOME</code> 是否指向含 <code>data/leads.jsonl</code> 的目录；或在仓库根直接运行 <code>uv run yslg doctor</code> 自检。</div>
+  </div>
+  {% else %}
+  <div class="box muted">今日无到期事项（当前共 {{ leads_total }} 条线索）。可去 <a href="/board">看板</a> 或 <a href="/calendar">日历</a> 查看全部线索与后续跟进。</div>
+  {% endif %}
 {% else %}
 <div class="grid">
   {% for c in data.cards %}{{ card(c, date, true) }}{% endfor %}
