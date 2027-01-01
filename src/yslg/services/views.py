@@ -106,8 +106,8 @@ def _sort_cards(cards, sort):
     return sorted(cards, key=lambda c: (not c.get("overdue"), c.get("next_touch_at") or "9999", c["lead_id"]))
 
 
-def leads_index(date_str=None, q="", lifecycle="", sort="next_touch"):
-    """All leads as cards with search / lifecycle filter / sort."""
+def leads_index(date_str=None, q="", lifecycle="", sort="next_touch", campaign="", overdue="", tier="", outreach=""):
+    """All leads as cards with search / field-level filters / sort."""
     date = date_str or today_str()
     ql = (q or "").strip().lower()
     sort = sort if sort in SORT_KEYS else "next_touch"
@@ -117,7 +117,15 @@ def leads_index(date_str=None, q="", lifecycle="", sort="next_touch"):
     for lead in leads:
         if lifecycle and lifecycle_of(lead.get("status") or "待筛选") != lifecycle:
             continue
+        if campaign and (lead.get("campaign_id") or "") != campaign:
+            continue
         card = lead_card(lead, acts, date)
+        if overdue in ("1", "0") and bool(card.get("overdue")) != (overdue == "1"):
+            continue
+        if tier and (card.get("tier") or "") != tier:
+            continue
+        if outreach == "1" and not (card.get("contact") or {}).get("outreach_ready"):
+            continue
         if ql:
             ct = card.get("contact") or {}
             hay = " ".join(str(x or "") for x in (
@@ -129,6 +137,7 @@ def leads_index(date_str=None, q="", lifecycle="", sort="next_touch"):
         cards.append(card)
     cards = _sort_cards(cards, sort)
     return {"date": date, "query": q or "", "lifecycle": lifecycle or "", "sort": sort,
+            "campaign": campaign or "", "overdue": overdue or "", "tier": tier or "", "outreach": outreach or "",
             "count": len(cards), "total": len(leads), "lifecycles": LIFECYCLE_ORDER, "cards": cards}
 
 

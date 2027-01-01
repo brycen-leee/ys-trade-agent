@@ -1,7 +1,13 @@
 # web/ — 工作台前端（React SPA）
 
-Twenty 风格的工作台界面（左侧导航 + 密集表格 + 搜索/筛选/排序 + 右侧详情抽屉），
-消费 `yslg serve` 的 `/api/*` 与 `/events`（SSE）。
+Twenty 风格的工作台界面，消费 `yslg serve` 的 `/api/*` 与 `/events`（SSE）。
+
+已移植的 Twenty 交互模式：
+- **icon rail + 工作区切换 + 二级面板**：左侧窄图标栏（工作区头像可弹出切换菜单），右侧二级面板展示当前 section 的视图（全部/逾期/信待审核/仅可发/按状态分组）与 Campaigns 列表，替代顶部 tab
+- **记录表格**：紧凑行高、行 hover 出现复选框（表头全选、已选计数）、列头筛选（状态/下次跟进/评级/联系人）、数字右对齐、状态颜色点胶囊
+- **右侧 Side Panel**：点行不跳页，右侧面板看详情/确认卡（Esc 关闭），列表仍可继续点选
+- **Cmd+K 命令面板**（cmdk）：搜索线索（走 `/api/leads?q=`）、页面跳转、刷新/切日期/打开经典版
+- **字段级筛选 chips**：筛选条件以可删除 chip 显示在表格上方（搜索/状态/Campaign/逾期/评级/仅可发），支持清除单个或全部
 
 ## 开发
 
@@ -23,7 +29,7 @@ FastAPI 自动托管 `src/yslg/adapters/web/spa/`：`/app/*`（深链回退到 i
 
 ## 结构
 
-- `src/App.tsx`：侧栏 + 顶栏（日期/刷新）+ 路由（`/` 今日队列、`/leads[/:id]`、`/review[/:id]`、`/calendar`）
+- `src/App.tsx`：icon rail + 工作区切换 + 二级面板 + 顶栏（⌘K 按钮/日期/刷新）+ 路由（`/` 今日队列、`/leads[/:id]`、`/review[/:id]`、`/calendar`）
 - `src/pages/`：TodayPage / LeadsPage / ReviewPage / CalendarPage
-- `src/components/`：LeadTable（列表）、LeadDrawer（线索详情+快捷动作）、ReviewDrawer（S5 确认卡+批准/退回）、ui
+- `src/components/`：LeadTable（选择/列头筛选/状态胶囊）、HeaderFilter、CommandPalette（cmdk）、LeadDrawer / ReviewDrawer（右侧 Side Panel）、ui
 - `src/api.ts` / `src/types.ts`：HTTP 封装与 CardView/ReviewCard 类型；`src/styles.css`：设计 tokens 与组件样式

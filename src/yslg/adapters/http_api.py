@@ -148,8 +148,10 @@ def create_app(enable_scheduler=False, interval=60):
         return _api(lambda: tick(_parse_date(date)))
 
     @app.get("/api/leads")
-    def api_leads(date: str = "", q: str = "", lifecycle: str = "", sort: str = "next_touch"):
-        return _api(lambda: leads_index(_parse_date(date), q=q, lifecycle=lifecycle, sort=sort))
+    def api_leads(date: str = "", q: str = "", lifecycle: str = "", sort: str = "next_touch",
+                  campaign: str = "", overdue: str = "", tier: str = "", outreach: str = ""):
+        return _api(lambda: leads_index(_parse_date(date), q=q, lifecycle=lifecycle, sort=sort,
+                                        campaign=campaign, overdue=overdue, tier=tier, outreach=outreach))
 
     @app.get("/api/leads/{lead_id}")
     def api_lead(lead_id: str, date: str = ""):

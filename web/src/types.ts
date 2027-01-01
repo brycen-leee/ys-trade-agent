@@ -63,6 +63,10 @@ export type LeadsIndexData = {
   query: string;
   lifecycle: string;
   sort: string;
+  campaign?: string;
+  overdue?: string;
+  tier?: string;
+  outreach?: string;
   count: number;
   total: number;
   lifecycles: string[];
@@ -136,4 +140,13 @@ export type ReviewCardData = {
   lint?: { ok?: boolean; word_count?: number; issues?: { issue?: string; severity?: string }[] } | null;
   readiness: { ok: boolean; issues: { issue?: string; [k: string]: unknown }[] };
   draft_hash?: string | null;
+};
+
+export type Campaign = {
+  campaign_id: string;
+  product_sold?: string | null;
+  region_target?: string | null;
+  scenario_code?: string | null;
+  status?: string | null;
+  leads: number;
 };

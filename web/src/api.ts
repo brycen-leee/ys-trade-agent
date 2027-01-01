@@ -1,4 +1,4 @@
-import type { Activity, CalendarData, Card, LeadsIndexData, ReviewCardData, ReviewQueueData, TodayData } from "./types";
+import type { Activity, CalendarData, Campaign, Card, LeadsIndexData, ReviewCardData, ReviewQueueData, TodayData } from "./types";
 
 const BASE = "/api";
 
@@ -33,8 +33,28 @@ function qs(params: Record<string, string | undefined>): string {
 
 export const api = {
   today: (date: string) => req<TodayData>(`/today?date=${encodeURIComponent(date)}`),
-  leads: (p: { date: string; q?: string; lifecycle?: string; sort?: string }) =>
-    req<LeadsIndexData>(`/leads?${qs({ date: p.date, q: p.q, lifecycle: p.lifecycle, sort: p.sort })}`),
+  leads: (p: {
+    date: string;
+    q?: string;
+    lifecycle?: string;
+    sort?: string;
+    campaign?: string;
+    overdue?: string;
+    tier?: string;
+    outreach?: string;
+  }) =>
+    req<LeadsIndexData>(
+      `/leads?${qs({
+        date: p.date,
+        q: p.q,
+        lifecycle: p.lifecycle,
+        sort: p.sort,
+        campaign: p.campaign,
+        overdue: p.overdue,
+        tier: p.tier,
+        outreach: p.outreach,
+      })}`
+    ),
   card: (id: string, date: string) => req<Card>(`/leads/${encodeURIComponent(id)}?date=${encodeURIComponent(date)}`),
   timeline: (id: string) => req<{ timeline: Activity[] }>(`/leads/${encodeURIComponent(id)}/timeline`),
   reviewQueue: (date: string) => req<ReviewQueueData>(`/review-queue?date=${encodeURIComponent(date)}`),
@@ -47,4 +67,5 @@ export const api = {
   logReply: (id: string, replyType: string, date: string) =>
     req<Record<string, unknown>>(`/leads/${encodeURIComponent(id)}/reply?${qs({ reply_type: replyType, date, operator: "user" })}`, { method: "POST" }),
   calendar: (date: string) => req<CalendarData>(`/calendar?${qs({ date, days: "14" })}`),
+  campaigns: () => req<{ campaigns: Campaign[] }>("/campaigns"),
 };

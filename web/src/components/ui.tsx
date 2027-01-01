@@ -1,23 +1,32 @@
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { X } from "lucide-react";
 
-const LIFECYCLE_CLASS: Record<string, string> = {
-  "待筛选": "chip blue",
-  "已评估-入围": "chip blue",
-  "已评估-剔除": "chip muted",
-  "已挖联系人": "chip blue",
-  "信待审核": "chip warn",
-  "联系中": "chip blue",
-  "已回复": "chip ok",
-  "报价中": "chip warn",
-  "已成交": "chip ok",
-  "已放弃": "chip muted",
-  "暂停": "chip muted",
+const LIFECYCLE_DOT: Record<string, string> = {
+  "待筛选": "#9aa0a8",
+  "已评估-入围": "#3d6bf5",
+  "已评估-剔除": "#c2c6cc",
+  "已挖联系人": "#5b8def",
+  "信待审核": "#f59e0b",
+  "联系中": "#2563eb",
+  "已回复": "#10b981",
+  "报价中": "#f97316",
+  "已成交": "#059669",
+  "已放弃": "#b8bcc3",
+  "暂停": "#8b8f97",
 };
 
-export function LifecycleChip({ lifecycle }: { lifecycle: string }) {
-  return <span className={LIFECYCLE_CLASS[lifecycle] || "chip"}>{lifecycle}</span>;
+export function StatusPill({ lifecycle }: { lifecycle: string }) {
+  const color = LIFECYCLE_DOT[lifecycle] || "#9aa0a8";
+  return (
+    <span className="status-pill" title={lifecycle}>
+      <i className="dot" style={{ background: color }} />
+      {lifecycle}
+    </span>
+  );
 }
+
+/** Back-compat alias used by drawers. */
+export const LifecycleChip = StatusPill;
 
 export function Chip({ children, tone }: { children: ReactNode; tone?: "ok" | "blue" | "danger" | "warn" | "muted" }) {
   return <span className={"chip" + (tone ? " " + tone : "")}>{children}</span>;
@@ -49,22 +58,27 @@ export function DrawerShell({
   footer?: ReactNode;
   children: ReactNode;
 }) {
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") onClose();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
   return (
-    <>
-      <div className="overlay" onClick={onClose} />
-      <aside className="drawer">
-        <div className="drawer-head">
-          <div style={{ minWidth: 0 }}>
-            <h2>{title}</h2>
-            {subtitle ? <div className="cell-mut">{subtitle}</div> : null}
-          </div>
-          <button className="close-btn" onClick={onClose} aria-label="关闭">
-            <X size={18} />
-          </button>
+    <aside className="side-panel" role="dialog" aria-label="记录详情">
+      <div className="drawer-head">
+        <div style={{ minWidth: 0 }}>
+          <h2>{title}</h2>
+          {subtitle ? <div className="cell-mut">{subtitle}</div> : null}
         </div>
-        <div className="drawer-body">{children}</div>
-        {footer ? <div className="drawer-foot">{footer}</div> : null}
-      </aside>
-    </>
+        <button className="close-btn" onClick={onClose} aria-label="关闭">
+          <X size={18} />
+        </button>
+      </div>
+      <div className="drawer-body">{children}</div>
+      {footer ? <div className="drawer-foot">{footer}</div> : null}
+    </aside>
   );
 }

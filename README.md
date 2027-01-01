@@ -11,7 +11,7 @@
 - **三适配器**：
   - **CLI**：`tools/yslg.py` 保持 v3.1 全部子命令与输出契约，新增 `card` / `tick` / `today --format md`；
   - **MCP stdio**（`yslg mcp`）：接入 zcode / Kimi Code / DeepSeek Harness，卡片以 Markdown + structuredContent 返回；
-  - **本地工作台**（`yslg serve`）：React SPA（`/app`，Twenty 风格：左侧导航 + 密集表格 + 搜索/筛选/排序 + 右侧详情抽屉）+ 经典 Jinja 页（`/today` 等）；SSE 跨进程刷新 + 后台调度器。前端源码在 `web/`（Vite+React+TS），构建产物在 `src/yslg/adapters/web/spa/` 随包提交，运行时不需要 Node。
+  - **本地工作台**（`yslg serve`）：React SPA（`/app`，Twenty 风格：icon rail + 工作区切换 + 二级面板、紧凑记录表格（hover 复选框/列头筛选/状态色点）、右侧 Side Panel 不跳页详情、Cmd+K 命令面板（cmdk）、可删除字段筛选 chips）+ 经典 Jinja 页（`/today` 等）；SSE 跨进程刷新 + 后台调度器。前端源码在 `web/`（Vite+React+TS），构建产物在 `src/yslg/adapters/web/spa/` 随包提交，运行时不需要 Node。
 - **Prompt 层**（`skills/` `workflows/` `hermes/`）：仍是 Agent 侧的执行说明书，通过 CLI 或 MCP 消费内核；与 v3.1 等价可用。
 
 ## 快速开始

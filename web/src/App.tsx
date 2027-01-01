@@ -1,56 +1,209 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { BrowserRouter, Navigate, NavLink, Route, Routes, useLocation } from "react-router-dom";
-import { CalendarDays, Inbox, List as ListIcon, RefreshCw, ShieldCheck } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import {
+  Building2,
+  CalendarDays,
+  Check,
+  ExternalLink,
+  Inbox,
+  RefreshCw,
+  Search,
+  Settings,
+  ShieldCheck,
+} from "lucide-react";
 import { TodayPage } from "./pages/TodayPage";
 import { LeadsPage } from "./pages/LeadsPage";
 import { ReviewPage } from "./pages/ReviewPage";
 import { CalendarPage } from "./pages/CalendarPage";
+import { CommandPalette } from "./components/CommandPalette";
+import { api } from "./api";
+import type { Campaign } from "./types";
 import { UIContext, localToday, useUI } from "./ui-context";
 
-function navClass({ isActive }: { isActive: boolean }) {
-  return "nav-item" + (isActive ? " active" : "");
+const FILTER_KEYS = ["q", "lifecycle", "overdue", "tier", "outreach", "campaign", "grouped"];
+
+function SubItem({ to, label, count, active }: { to: string; label: string; count?: number; active?: boolean }) {
+  return (
+    <Link to={to} className={"subpanel-item" + (active ? " active" : "")}>
+      <span className="subpanel-label">{label}</span>
+      {count != null ? <span className="cnt">{count}</span> : null}
+    </Link>
+  );
 }
 
 function Shell() {
   const location = useLocation();
-  const { date, setDate, bump } = useUI();
+  const { date, setDate, refreshKey, bump } = useUI();
   const path = location.pathname;
-  const title = path.startsWith("/leads")
-    ? "线索"
+  const curParams = new URLSearchParams(location.search);
+  const activeSection = path.startsWith("/leads")
+    ? "leads"
     : path.startsWith("/review")
-      ? "审核队列"
+      ? "review"
       : path.startsWith("/calendar")
-        ? "跟进日历"
-        : "今日队列";
+        ? "calendar"
+        : "today";
+  const title = activeSection === "leads" ? "线索" : activeSection === "review" ? "审核队列" : activeSection === "calendar" ? "跟进日历" : "今日队列";
+
+  const [wsOpen, setWsOpen] = useState(false);
+  const wsRef = useRef<HTMLDivElement>(null);
+  const [camps, setCamps] = useState<Campaign[]>([]);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+
+  useEffect(() => {
+    if (!wsOpen) return;
+    function onDown(e: MouseEvent) {
+      if (wsRef.current && !wsRef.current.contains(e.target as Node)) setWsOpen(false);
+    }
+    window.addEventListener("mousedown", onDown);
+    return () => window.removeEventListener("mousedown", onDown);
+  }, [wsOpen]);
+
+  useEffect(() => {
+    let live = true;
+    api
+      .campaigns()
+      .then((d) => live && setCamps(d.campaigns || []))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [refreshKey]);
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((o) => !o);
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  function viewActive(to: string): boolean {
+    const [p, qs] = to.split("?");
+    if (p !== path) return false;
+    const sp = new URLSearchParams(qs || "");
+    for (const k of FILTER_KEYS) {
+      if ((sp.get(k) || "") !== (curParams.get(k) || "")) return false;
+    }
+    return true;
+  }
+
+  const campTo = (id: string) => "/leads?campaign=" + encodeURIComponent(id);
 
   return (
     <div className="app">
-      <aside className="sidebar">
-        <div className="brand">
-          <span className="brand-mark">YS</span> 甬升获客工作台
+      <aside className="rail">
+        <div style={{ position: "relative" }}>
+          <button className="rail-ws" onClick={() => setWsOpen((o) => !o)} title="切换工作区">
+            YS
+          </button>
+          {wsOpen && (
+            <div className="popmenu" ref={wsRef}>
+              <div className="popmenu-head">工作区</div>
+              <button className="popmenu-item active" onClick={() => setWsOpen(false)}>
+                <span className="ws-avatar sm">YS</span>
+                <span style={{ flex: 1, textAlign: "left" }}>甬升机械 · 外贸获客</span>
+                <Check size={14} />
+              </button>
+              <div className="popmenu-sep" />
+              <a className="popmenu-item" href="/today">
+                <ExternalLink size={14} /> 经典版页面
+              </a>
+              <a className="popmenu-item" href="/settings">
+                <Settings size={14} /> 设置
+              </a>
+              <a className="popmenu-item" href="/docs" target="_blank" rel="noopener">
+                <ExternalLink size={14} /> API 文档
+              </a>
+              <div className="popmenu-foot">v3.2.0.dev0</div>
+            </div>
+          )}
         </div>
-        <div className="nav-section">工作区</div>
-        <NavLink to="/" end className={navClass}>
-          <Inbox size={16} /> 今日队列
-        </NavLink>
-        <NavLink to="/leads" className={navClass}>
-          <ListIcon size={16} /> 线索
-        </NavLink>
-        <NavLink to="/review" className={navClass}>
-          <ShieldCheck size={16} /> 审核队列
-        </NavLink>
-        <NavLink to="/calendar" className={navClass}>
-          <CalendarDays size={16} /> 跟进日历
-        </NavLink>
-        <div className="sidebar-foot">
-          <a href="/today">经典版页面</a>
-          <span>v3.2.0.dev0 · 本地工作台</span>
+        <Link to="/" className={"rail-btn" + (activeSection === "today" ? " active" : "")} title="今日队列">
+          <Inbox size={18} />
+        </Link>
+        <Link to="/leads" className={"rail-btn" + (activeSection === "leads" ? " active" : "")} title="线索">
+          <Building2 size={18} />
+        </Link>
+        <Link to="/review" className={"rail-btn" + (activeSection === "review" ? " active" : "")} title="审核队列">
+          <ShieldCheck size={18} />
+        </Link>
+        <Link to="/calendar" className={"rail-btn" + (activeSection === "calendar" ? " active" : "")} title="跟进日历">
+          <CalendarDays size={18} />
+        </Link>
+        <div className="rail-spacer" />
+        <a className="rail-btn" href="/settings" title="设置（经典版）">
+          <Settings size={18} />
+        </a>
+      </aside>
+
+      <aside className="subpanel">
+        <div className="subpanel-ws">
+          <span className="ws-avatar sm">YS</span>
+          <span className="name">甬升机械 · 外贸获客</span>
+        </div>
+
+        {activeSection === "today" && (
+          <>
+            <div className="subpanel-section">队列</div>
+            <SubItem to="/" label="今日队列" active={viewActive("/")} />
+            <SubItem to="/leads?overdue=1" label="逾期线索" active={viewActive("/leads?overdue=1")} />
+            <SubItem to={"/leads?lifecycle=" + encodeURIComponent("信待审核")} label="信待审核" active={viewActive("/leads?lifecycle=" + encodeURIComponent("信待审核"))} />
+          </>
+        )}
+
+        {activeSection === "leads" && (
+          <>
+            <div className="subpanel-section">视图</div>
+            <SubItem to="/leads" label="全部线索" active={viewActive("/leads")} />
+            <SubItem to="/leads?overdue=1" label="逾期线索" active={viewActive("/leads?overdue=1")} />
+            <SubItem to={"/leads?lifecycle=" + encodeURIComponent("信待审核")} label="信待审核" active={viewActive("/leads?lifecycle=" + encodeURIComponent("信待审核"))} />
+            <SubItem to="/leads?outreach=1" label="仅可发联系人" active={viewActive("/leads?outreach=1")} />
+            <SubItem to="/leads?grouped=1" label="按状态分组" active={viewActive("/leads?grouped=1")} />
+            <div className="subpanel-section">Campaigns</div>
+            {camps.length === 0 && <div className="subpanel-empty">暂无 campaign</div>}
+            {camps.map((c) => (
+              <SubItem
+                key={c.campaign_id}
+                to={campTo(c.campaign_id)}
+                label={c.campaign_id}
+                count={c.leads}
+                active={viewActive(campTo(c.campaign_id))}
+              />
+            ))}
+          </>
+        )}
+
+        {activeSection === "review" && (
+          <>
+            <div className="subpanel-section">审核</div>
+            <SubItem to="/review" label="待审核列表" active={viewActive("/review")} />
+          </>
+        )}
+
+        {activeSection === "calendar" && (
+          <>
+            <div className="subpanel-section">日历</div>
+            <SubItem to="/calendar" label="未来 14 天" active={viewActive("/calendar")} />
+          </>
+        )}
+
+        <div className="subpanel-foot">
+          <a href="/today">经典版页面 ↗</a>
+          <span>v3.2.0.dev0</span>
         </div>
       </aside>
+
       <div className="main">
         <div className="topbar">
           <h1>{title}</h1>
           <span className="spacer" />
+          <button className="kbtn" onClick={() => setPaletteOpen(true)}>
+            <Search size={13} /> 搜索或跳转… <kbd>⌘K</kbd>
+          </button>
           <label className="cell-mut" style={{ display: "flex", alignItems: "center", gap: 6 }}>
             日期
             <input
@@ -77,6 +230,8 @@ function Shell() {
           </Routes>
         </div>
       </div>
+
+      <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
     </div>
   );
 }

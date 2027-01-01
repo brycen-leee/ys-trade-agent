@@ -137,6 +137,40 @@ class TestSpaServing(BaseTest):
         self.assertTrue(json.loads(body)["workbench_url"].endswith("/app/leads/" + l1))
 
 
+    def test_leads_api_field_filters(self):
+        import urllib.parse
+        from test_v31 import good_dims, good_eb
+        self.seed_camp()
+        l1 = self.seed_lead("f1.de", company_name="Filter One")["lead_id"]
+        l2 = self.seed_lead("f2.de", company_name="Filter Two")["lead_id"]
+        self.call(["crm", "apply-evaluations", "-"], {"lead_id": l1, "competitor": "not_competitor",
+                "dims": good_dims(), "email_brief": good_eb()})
+        self.call(["crm", "add-contact", "-"], {"lead_id": l1, "full_name": "Jane", "email": "jane@f1.de",
+                "email_status": "published_official", "contact_source_url": "https://f1.de/contact"})
+        self.call(["crm", "apply-evaluations", "-"], {"lead_id": l2, "competitor": "competitor", "dims": good_dims()})
+
+        def idx(qs):
+            code, _, body = _http("GET", self.base + "/api/leads?" + qs)
+            self.assertEqual(code, 200, body)
+            return json.loads(body)
+
+        d = idx("date=2027-01-01&tier=S")
+        self.assertEqual(d["count"], 1)
+        self.assertEqual(d["cards"][0]["lead_id"], l1)
+        d = idx("date=2027-01-01&outreach=1")
+        self.assertEqual([c["lead_id"] for c in d["cards"]], [l1])
+        d = idx("date=2027-01-01&lifecycle=" + urllib.parse.quote("已评估-剔除"))
+        self.assertEqual([c["lead_id"] for c in d["cards"]], [l2])
+        d = idx("date=2027-03-01&overdue=1")
+        self.assertEqual([c["lead_id"] for c in d["cards"]], [l1])
+        d = idx("date=2027-03-01&overdue=0")
+        self.assertEqual([c["lead_id"] for c in d["cards"]], [l2])
+        d = idx("date=2027-01-01&campaign=CAM-DE-HUB-01")
+        self.assertEqual(d["count"], 2)
+        d = idx("date=2027-01-01&campaign=CAM-OTHER")
+        self.assertEqual(d["count"], 0)
+
+
 import urllib.parse  # noqa: E402
 
 
