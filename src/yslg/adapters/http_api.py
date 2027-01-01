@@ -15,7 +15,8 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query, Request
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from yslg import __version__
@@ -27,11 +28,12 @@ from yslg.services import reply as svc_reply
 from yslg.services import review as svc_review
 from yslg.services.cards import get_card, tick, today_cards
 from yslg.services.crm_core import _all_acts, _all_leads
-from yslg.services.views import board, calendar, campaign_list, patch_list, review_queue
+from yslg.services.views import board, calendar, campaign_list, leads_index, patch_list, review_queue, timeline
 from yslg.store.jsonl import data_lock
 from yslg.util import today_str
 
 TEMPLATES = Path(__file__).resolve().parent / "web" / "templates"
+SPA_DIR = Path(__file__).resolve().parent / "web" / "spa"
 
 
 def _parse_date(date_str):
@@ -145,9 +147,17 @@ def create_app(enable_scheduler=False, interval=60):
     def api_tick(date: str = ""):
         return _api(lambda: tick(_parse_date(date)))
 
+    @app.get("/api/leads")
+    def api_leads(date: str = "", q: str = "", lifecycle: str = "", sort: str = "next_touch"):
+        return _api(lambda: leads_index(_parse_date(date), q=q, lifecycle=lifecycle, sort=sort))
+
     @app.get("/api/leads/{lead_id}")
     def api_lead(lead_id: str, date: str = ""):
         return _api(lambda: get_card(lead_id, _parse_date(date)))
+
+    @app.get("/api/leads/{lead_id}/timeline")
+    def api_lead_timeline(lead_id: str):
+        return _api(lambda: {"lead_id": lead_id, "timeline": timeline(lead_id)})
 
     @app.get("/api/board")
     def api_board(date: str = ""):
@@ -229,9 +239,24 @@ def create_app(enable_scheduler=False, interval=60):
                                  headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
     # ------------------------------------------------------------------ pages
+    spa_ready = (SPA_DIR / "index.html").is_file()
+    if spa_ready:
+        assets_dir = SPA_DIR / "assets"
+        if assets_dir.is_dir():
+            app.mount("/app/assets", StaticFiles(directory=str(assets_dir)), name="spa-assets")
+
+        @app.get("/app", include_in_schema=False)
+        @app.get("/app/{rest:path}", include_in_schema=False)
+        def spa(rest: str = ""):
+            if rest:
+                fp = (SPA_DIR / rest).resolve()
+                if str(fp).startswith(str(SPA_DIR)) and fp.is_file():
+                    return FileResponse(str(fp))
+            return FileResponse(str(SPA_DIR / "index.html"))
+
     @app.get("/", include_in_schema=False)
     def index():
-        return RedirectResponse("/today")
+        return RedirectResponse("/app/" if spa_ready else "/today")
 
     @app.get("/today", response_class=HTMLResponse)
     def page_today(request: Request, date: str = ""):

@@ -1,0 +1,144 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""M4b SPA 前端测试：/app 静态托管 + 深链回退 + /api/leads 搜索/筛选/排序 + timeline。"""
+import json
+import re
+import socket
+import subprocess
+import sys
+import time
+import unittest
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+TESTS = Path(__file__).resolve().parent
+PACK = TESTS.parent
+YSLG = str(PACK / "tools" / "yslg.py")
+SPA_INDEX = PACK / "src" / "yslg" / "adapters" / "web" / "spa" / "index.html"
+sys.path.insert(0, str(TESTS))
+
+from test_v31 import BaseTest  # noqa: E402
+
+try:
+    import fastapi  # noqa: F401
+    import uvicorn  # noqa: F401
+    import jinja2  # noqa: F401
+    HAVE_SERVE = True
+except Exception:
+    HAVE_SERVE = False
+
+
+def _free_port():
+    s = socket.socket()
+    s.bind(("127.0.0.1", 0))
+    port = s.getsockname()[1]
+    s.close()
+    return port
+
+
+def _http(method, url, timeout=10):
+    req = urllib.request.Request(url, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return r.status, r.headers.get("content-type", ""), r.read().decode("utf-8")
+    except urllib.error.HTTPError as e:
+        return e.code, e.headers.get("content-type", ""), e.read().decode("utf-8")
+
+
+@unittest.skipUnless(HAVE_SERVE and SPA_INDEX.is_file(), "serve extra or built SPA not available")
+class TestSpaServing(BaseTest):
+    def setUp(self):
+        super().setUp()
+        self._proc, self._log_f, self.base = self._start()
+
+    def tearDown(self):
+        try:
+            self._proc.terminate()
+            try:
+                self._proc.wait(timeout=10)
+            except Exception:
+                self._proc.kill()
+        finally:
+            self._log_f.close()
+        super().tearDown()
+
+    def _start(self):
+        port = _free_port()
+        log_path = self.home / "spa-serve.log"
+        log_f = open(log_path, "a", encoding="utf-8")
+        env = dict(self.env)
+        env.pop("YSLG_WORKBENCH_URL", None)
+        proc = subprocess.Popen([sys.executable, YSLG, "serve", "--port", str(port), "--no-scheduler"],
+                                stdout=log_f, stderr=log_f, env=env)
+        base = "http://127.0.0.1:%d" % port
+        deadline = time.time() + 25
+        while time.time() < deadline:
+            try:
+                code, _, _ = _http("GET", base + "/api/health", timeout=1)
+                if code == 200:
+                    return proc, log_f, base
+            except Exception:
+                if proc.poll() is not None:
+                    raise AssertionError("server exited early:\n" + log_path.read_text(encoding="utf-8")[:2000])
+            time.sleep(0.3)
+        proc.terminate()
+        raise AssertionError("server did not start:\n" + log_path.read_text(encoding="utf-8")[:2000])
+
+    def test_spa_served_with_deeplink_fallback(self):
+        code, ctype, body = _http("GET", self.base + "/app/")
+        self.assertEqual(code, 200)
+        self.assertIn("text/html", ctype)
+        self.assertIn('<div id="root"></div>', body)
+        m = re.search(r"/app/assets/index-[A-Za-z0-9_-]+\.js", body)
+        self.assertIsNotNone(m, body[:400])
+        code, ctype, js = _http("GET", self.base + m.group(0))
+        self.assertEqual(code, 200)
+        self.assertIn("javascript", ctype)
+        self.assertGreater(len(js), 50000)
+        # client-side deep link falls back to index.html
+        code, _, body = _http("GET", self.base + "/app/leads/LEAD-20270101-001")
+        self.assertEqual(code, 200)
+        self.assertIn('<div id="root"></div>', body)
+        # root redirects to SPA
+        req = urllib.request.Request(self.base + "/")
+        with urllib.request.urlopen(req, timeout=10) as r:
+            self.assertTrue(r.geturl().rstrip("/").endswith("/app"))
+
+    def test_leads_api_search_filter_sort_and_timeline(self):
+        self.seed_camp()
+        l1 = self.seed_lead("acme-alpha.de", company_name="Acme Alpha GmbH")["lead_id"]
+        l2 = self.seed_lead("zeta-beta.de", company_name="Zeta Beta Ltd")["lead_id"]
+        code, _, body = _http("GET", self.base + "/api/leads?date=2027-01-01")
+        self.assertEqual(code, 200, body)
+        d = json.loads(body)
+        self.assertEqual(d["count"], 2)
+        self.assertEqual(d["total"], 2)
+        self.assertIn("待筛选", d["lifecycles"])
+        # search
+        code, _, body = _http("GET", self.base + "/api/leads?date=2027-01-01&q=alpha")
+        self.assertEqual(json.loads(body)["count"], 1)
+        self.assertEqual(json.loads(body)["cards"][0]["lead_id"], l1)
+        # lifecycle filter
+        code, _, body = _http("GET", self.base + "/api/leads?date=2027-01-01&lifecycle=" + urllib.parse.quote("待筛选"))
+        self.assertEqual(json.loads(body)["count"], 2)
+        code, _, body = _http("GET", self.base + "/api/leads?date=2027-01-01&lifecycle=" + urllib.parse.quote("联系中"))
+        self.assertEqual(json.loads(body)["count"], 0)
+        # sort company
+        code, _, body = _http("GET", self.base + "/api/leads?date=2027-01-01&sort=company")
+        got = [c["lead_id"] for c in json.loads(body)["cards"]]
+        self.assertEqual(got, [l1, l2])
+        # timeline endpoint
+        code, _, body = _http("GET", self.base + "/api/leads/%s/timeline" % l1)
+        self.assertEqual(code, 200, body)
+        self.assertIsInstance(json.loads(body)["timeline"], list)
+        # deep link on card points at SPA route
+        code, _, body = _http("GET", self.base + "/api/leads/%s?date=2027-01-01" % l1)
+        self.assertTrue(json.loads(body)["workbench_url"].endswith("/app/leads/" + l1))
+
+
+import urllib.parse  # noqa: E402
+
+
+if __name__ == "__main__":
+    unittest.main()

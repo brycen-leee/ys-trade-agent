@@ -12,3 +12,6 @@ data/.crm.lock
 runs/
 
 *.egg-info/
+
+web/node_modules/
+web/*.tsbuildinfo

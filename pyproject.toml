@@ -22,4 +22,4 @@ yslg = "yslg.adapters.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-"yslg.adapters" = ["web/templates/**/*", "web/static/**/*"]
+"yslg.adapters" = ["web/templates/**/*", "web/spa/**/*", "web/static/**/*"]

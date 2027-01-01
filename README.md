@@ -11,7 +11,7 @@
 - **三适配器**：
   - **CLI**：`tools/yslg.py` 保持 v3.1 全部子命令与输出契约，新增 `card` / `tick` / `today --format md`；
   - **MCP stdio**（`yslg mcp`）：接入 zcode / Kimi Code / DeepSeek Harness，卡片以 Markdown + structuredContent 返回；
-  - **本地工作台**（`yslg serve`）：今日队列、线索卡时间线、审核确认卡、看板、跟进日历、Campaign、知识补丁、设置；SSE 跨进程刷新 + 后台调度器。
+  - **本地工作台**（`yslg serve`）：React SPA（`/app`，Twenty 风格：左侧导航 + 密集表格 + 搜索/筛选/排序 + 右侧详情抽屉）+ 经典 Jinja 页（`/today` 等）；SSE 跨进程刷新 + 后台调度器。前端源码在 `web/`（Vite+React+TS），构建产物在 `src/yslg/adapters/web/spa/` 随包提交，运行时不需要 Node。
 - **Prompt 层**（`skills/` `workflows/` `hermes/`）：仍是 Agent 侧的执行说明书，通过 CLI 或 MCP 消费内核；与 v3.1 等价可用。
 
 ## 快速开始
@@ -30,8 +30,8 @@ uv run yslg crm today --date 2027-06-05 --format md
 # 接入你的 coding agent（MCP stdio）
 uv run yslg mcp                                      # 配置样例见 docs/mcp-setup.md
 
-# 本地工作台
-uv run yslg serve                                    # http://127.0.0.1:8765
+# 本地工作台（React SPA 在 /app，经典 Jinja 版在 /today）
+uv run yslg serve                                    # http://127.0.0.1:8765 → /app/
 ```
 
 环境变量：`YSLG_HOME`（数据根，默认 pack 根）、`YSLG_PACK`（显式 pack 根，可选）、`YSLG_WORKBENCH_URL`（卡片深链前缀，`serve` 自动设置）。

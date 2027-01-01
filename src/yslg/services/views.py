@@ -4,7 +4,7 @@ import datetime as dt
 
 from yslg.config import DATA
 from yslg.domain.rules import TERMINAL
-from yslg.domain.state_machine import LIFECYCLE_ORDER
+from yslg.domain.state_machine import LIFECYCLE_ORDER, lifecycle_of
 from yslg.services.cards import lead_card
 from yslg.services.crm_core import _all_acts, _all_camps, _all_leads
 from yslg.store.jsonl import _load_jsonl, data_lock
@@ -88,3 +88,55 @@ def patch_list():
         rows = _load_jsonl(DATA / "patches.jsonl")
     rows = sorted(rows, key=lambda r: (str(r.get("proposed_at") or ""), str(r.get("patch_id") or "")), reverse=True)
     return {"count": len(rows), "patches": rows}
+
+
+SORT_KEYS = ("next_touch", "overdue", "followup", "company", "updated")
+
+
+def _sort_cards(cards, sort):
+    if sort == "overdue":
+        return sorted(cards, key=lambda c: (not c.get("overdue"), c.get("next_touch_at") or "9999", c["lead_id"]))
+    if sort == "followup":
+        return sorted(cards, key=lambda c: (c.get("followup_day") is None, -(c.get("followup_day") or 0), c["lead_id"]))
+    if sort == "company":
+        return sorted(cards, key=lambda c: ((c.get("company_name") or "").lower(), c["lead_id"]))
+    if sort == "updated":
+        return sorted(cards, key=lambda c: (str(c.get("last_updated") or ""), c["lead_id"]), reverse=True)
+    # default: next_touch (overdue first, then due date)
+    return sorted(cards, key=lambda c: (not c.get("overdue"), c.get("next_touch_at") or "9999", c["lead_id"]))
+
+
+def leads_index(date_str=None, q="", lifecycle="", sort="next_touch"):
+    """All leads as cards with search / lifecycle filter / sort."""
+    date = date_str or today_str()
+    ql = (q or "").strip().lower()
+    sort = sort if sort in SORT_KEYS else "next_touch"
+    with data_lock():
+        leads, acts = _all_leads(), _all_acts()
+    cards = []
+    for lead in leads:
+        if lifecycle and lifecycle_of(lead.get("status") or "待筛选") != lifecycle:
+            continue
+        card = lead_card(lead, acts, date)
+        if ql:
+            ct = card.get("contact") or {}
+            hay = " ".join(str(x or "") for x in (
+                card.get("lead_id"), card.get("company_name"), card.get("domain"), card.get("country"),
+                ct.get("name"), ct.get("email"), card.get("hook"), card.get("next_action"),
+                card.get("campaign_id"))).lower()
+            if ql not in hay:
+                continue
+        cards.append(card)
+    cards = _sort_cards(cards, sort)
+    return {"date": date, "query": q or "", "lifecycle": lifecycle or "", "sort": sort,
+            "count": len(cards), "total": len(leads), "lifecycles": LIFECYCLE_ORDER, "cards": cards}
+
+
+def timeline(lead_id, limit=50):
+    with data_lock():
+        acts = _all_acts()
+    rows = [a for a in acts if a.get("lead_id") == lead_id]
+    rows.sort(key=lambda a: (str(a.get("activity_date") or ""), str(a.get("activity_id") or "")), reverse=True)
+    return [{"activity_id": a.get("activity_id"), "date": a.get("activity_date"), "type": a.get("activity_type"),
+             "summary": a.get("summary"), "operator": a.get("operator"), "payload": a.get("payload")}
+            for a in rows[:limit]]

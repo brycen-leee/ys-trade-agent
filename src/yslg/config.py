@@ -87,4 +87,4 @@ def workbench_url(lead_id=""):
     base = (os.environ.get("YSLG_WORKBENCH_URL") or "").strip().rstrip("/")
     if not base:
         return None
-    return base + ("/leads/" + lead_id if lead_id else "/today")
+    return base + ("/app/leads/" + lead_id if lead_id else "/app/today")
