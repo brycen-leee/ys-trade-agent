@@ -167,6 +167,8 @@ class TestKnowledgeAndRetrieval(BaseTest):
         self.assertIn("matrix_classes", s_comp)
 
     def test_skill_md_size_reduced_and_frontmatter_valid(self):
+        if subprocess.run(["git", "-C", str(PACK), "rev-parse", "--verify", "--quiet", "v3.0"]).returncode != 0:
+            self.skipTest("v3.0 baseline git tag not present in this repository")
         names = ["lead-gen-orchestrator", "campaign-brief", "lead-search", "lead-evaluator",
                  "contact-finder", "cold-email-writer", "crm-keeper", "taxonomy-curator"]
         old_bytes, new_bytes = 0, 0

@@ -1,0 +1,15 @@
+Metadata-Version: 2.4
+Name: yslg
+Version: 3.2.0.dev0
+Summary: 外贸获客工作台内核：确定性状态机/跟进时钟/门禁/CRM + MCP + 本地工作台
+Requires-Python: >=3.10
+Provides-Extra: mcp
+Requires-Dist: mcp>=1.2; extra == "mcp"
+Provides-Extra: serve
+Requires-Dist: fastapi>=0.110; extra == "serve"
+Requires-Dist: uvicorn>=0.29; extra == "serve"
+Requires-Dist: jinja2>=3.1; extra == "serve"
+Provides-Extra: export
+Requires-Dist: openpyxl>=3.1; extra == "export"
+Provides-Extra: dev
+Requires-Dist: pytest>=8; extra == "dev"

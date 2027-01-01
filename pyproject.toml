@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "yslg"
+version = "3.2.0.dev0"
+description = "外贸获客工作台内核：确定性状态机/跟进时钟/门禁/CRM + MCP + 本地工作台"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+mcp = ["mcp>=1.2"]
+serve = ["fastapi>=0.110", "uvicorn>=0.29", "jinja2>=3.1"]
+export = ["openpyxl>=3.1"]
+dev = ["pytest>=8"]
+
+[project.scripts]
+yslg = "yslg.adapters.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"yslg.adapters" = ["web/templates/**/*", "web/static/**/*"]
