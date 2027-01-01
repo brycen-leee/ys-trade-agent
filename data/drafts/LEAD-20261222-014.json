@@ -1,0 +1,27 @@
+{
+ "lead_id": "LEAD-20261222-014",
+ "contact_id": "CT-20261222-014-02",
+ "language": "English",
+ "subject": "Engine & short block supply under your Hiberyl brand",
+ "alt_subjects": [
+  "Cast & machined blocks for your Engine category",
+  "Supplier audit ready: engine blocks & oil pans"
+ ],
+ "body": "Hi Akmal Group team,\n\nEngine & short block sits first in your What We Supply list, and your Hiberyl own-brand lines run on supplier audits and batch traceability.\n\nWe supply cast-and-machined engine housings — blocks, oil pans, front covers — on 8 CNC machining centers up to 800×600 mm, ±0.005 mm positioning accuracy, tolerance confirmed per drawing, 100% CMM inspection and lot-level traceability. Small-to-mid batches fit your private-label range.\n\nCould you forward this to your spare parts procurement team? Send one part number and I'll return a free DFM check and quote.\n\nIf this isn't relevant, just reply \"no\" and I won't follow up.",
+ "followups": [
+  {
+   "day": 3,
+   "body": "One more point: we can start from one drawing and run a sample lot before batch production, which suits own-brand line development. If not relevant, just reply \"no\"."
+  },
+  {
+   "day": 7,
+   "body": "Which Engine & short block part numbers are you sourcing for Hiberyl or the OEM range? Send a few and we'll check feasibility. Reply \"no\" to opt out."
+  },
+  {
+   "day": 14,
+   "body": "I'll close the loop here — happy to help whenever you need a second source for engine housings. Reply \"no\" and I won't write again."
+  }
+ ],
+ "approval_required_before_sending": true,
+ "draft_status": "needs_review"
+}

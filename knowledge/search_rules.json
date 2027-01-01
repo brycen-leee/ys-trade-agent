@@ -1,0 +1,196 @@
+{
+  "meta": {
+    "name": "search_rules (关键词与检索规则)",
+    "version": "v3.1",
+    "formula": "客户身份词 + 产品/设备词 + 零件词 + 采购信号词 (+ 地区)；每组必带排除词",
+    "note": "keyword_classes 是拼词构件（身份/产品/零件/信号/地区），matrix_classes 是矩阵执行组类型（base/identity/signal/scene/channel），两者含义不同。生成后用 yslg.py lint terms / lint matrix 校验。"
+  },
+  "keyword_classes": {
+    "identity": {
+      "zh": "客户身份词",
+      "desc": "限定对方是谁：品牌方/产品公司，而不是加工厂",
+      "terms": [
+        "brand",
+        "manufacturer",
+        "maker",
+        "OEM",
+        "ODM",
+        "product company",
+        "product development",
+        "startup",
+        "design studio",
+        "private label",
+        "owner",
+        "distributor"
+      ],
+      "avoid": [
+        "machining",
+        "machining service",
+        "machine shop",
+        "job shop",
+        "CNC shop",
+        "contract manufacturer"
+      ]
+    },
+    "product": {
+      "zh": "产品/设备词",
+      "desc": "限定对方做什么产品（用场景的 product_terms）",
+      "terms": []
+    },
+    "component": {
+      "zh": "零件词",
+      "desc": "需求落点：客户产品里的那个非标件（用场景 parts / 同义词）",
+      "terms": []
+    },
+    "signal": {
+      "zh": "采购信号词",
+      "desc": "有采购/寻源行为的迹象",
+      "terms": [
+        "sourcing",
+        "supplier",
+        "suppliers wanted",
+        "vendor",
+        "procurement",
+        "private label",
+        "custom",
+        "new product",
+        "prototype",
+        "second source",
+        "made to order",
+        "bespoke"
+      ]
+    },
+    "region": {
+      "zh": "地区词",
+      "desc": "目标市场；跨国家开发时用国家名，不用城市名（除非做本地改装店）",
+      "terms": []
+    }
+  },
+  "negative_defaults": {
+    "platforms": [
+      "-alibaba",
+      "-made-in-china",
+      "-1688",
+      "-aliexpress",
+      "-dhgate"
+    ],
+    "service_terms": [
+      "-\"machine shop\"",
+      "-\"CNC machining service\"",
+      "-\"CNC machining services\"",
+      "-\"precision machining\"",
+      "-\"custom machining\"",
+      "-\"machining supplier\"",
+      "-\"CNC parts supplier\""
+    ],
+    "note": "默认排除 B2B 平台站与加工服务表述；移除 -shop/-store（会误杀有在线商城的品牌官网）。被 Amazon/eBay 淹没时追加 marketplace_optional 排除词，不用 -CNC 一刀切。",
+    "marketplace_optional": [
+      "-amazon",
+      "-ebay"
+    ]
+  },
+  "banned_positive_terms": [
+    "custom machining",
+    "cnc machining service",
+    "cnc machining services",
+    "cnc machining",
+    "machine shop",
+    "job shop",
+    "cnc parts",
+    "machining supplier",
+    "contract machining",
+    "machining company",
+    "cnc shop"
+  ],
+  "term_hygiene_rules": [
+    "positive 部分不得出现 banned_positive_terms（同行词），违者 yslg.py lint-terms 报错",
+    "不要把 supplier / distributor 单独当身份词（会搜出同行和平台店）；身份词用 brand / manufacturer / OEM / product development",
+    "每个场景 base_query 的 buyer-block 要与 buyers 字段语义一致：如发动机翻新厂→engine rebuild / aftermarket engine parts，而不是 integrator/module supplier",
+    "legacy 场景的 base_query 结构可用但 buyer-block 是通用占位，优先用本场景 buyers/titles 改写 buyer-block 后再搜",
+    "被平台站淹没时追加 -site:alibaba.com -site:made-in-china.com 再搜一次"
+  ],
+  "source_types": {
+    "google_search": "Google 网页搜索（首选；第 2-4 页的中小公司是主力）",
+    "trade_show_exhibitor": "展会参展商名录（SEMA、Automechanika、CES、NAMM、Hannover Messe…，见场景 fairs）",
+    "crowdfunding": "Kickstarter / Indiegogo（量产前小批量，硬件初创）",
+    "directory": "行业目录 / Europages / Kompass / ThomasNet",
+    "linkedin": "LinkedIn 公司页 / 职位搜索",
+    "app_store": "App Store / iTunes Search API 反查品牌官网（消费品、美妆个护）",
+    "customs_data": "海关数据（有预算时）"
+  },
+  "region_language_hints": {
+    "United States": {
+      "langs": [
+        "English"
+      ],
+      "note": "州名可辅助：TX/CA/OH/MI 等"
+    },
+    "Germany": {
+      "langs": [
+        "English",
+        "Deutsch"
+      ],
+      "note": "可加 DACH"
+    },
+    "United Kingdom": {
+      "langs": [
+        "English"
+      ]
+    },
+    "Italy": {
+      "langs": [
+        "English",
+        "Italiano"
+      ]
+    },
+    "France": {
+      "langs": [
+        "English",
+        "Français"
+      ]
+    },
+    "Japan": {
+      "langs": [
+        "English",
+        "日本語"
+      ]
+    },
+    "South Korea": {
+      "langs": [
+        "English",
+        "한국어"
+      ]
+    },
+    "UAE": {
+      "langs": [
+        "English",
+        "العربية"
+      ]
+    },
+    "Saudi Arabia": {
+      "langs": [
+        "English",
+        "العربية"
+      ]
+    },
+    "Mexico": {
+      "langs": [
+        "English",
+        "Español"
+      ]
+    },
+    "Brazil": {
+      "langs": [
+        "English",
+        "Português"
+      ]
+    }
+  },
+  "matrix_classes": {
+    "base": "起手词（场景 base_query 改写买家身份块后的版本）",
+    "identity": "按客户身份词族定向（品牌/OEM/设备厂）",
+    "signal": "产品词+场景信号+采购寻源动作词",
+    "scene": "展会参展商/众筹量产/新品发布等场景入口",
+    "channel": "渠道补充（分销/进口，需有自有品牌才优先）"
+  }
+}

@@ -1,0 +1,672 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ysjxgs.cn/schemas/lead-record-v3.json",
+  "title": "Lead Record v3.1 (Company Account)",
+  "description": "公司档案，一司一行（data/leads.jsonl）。v3.1：所有写入经 yslg.py 内置 schema 校验；email_brief 固定 6 字段；枚举与模板对齐。",
+  "type": "object",
+  "required": [
+    "lead_id",
+    "campaign_id",
+    "domain",
+    "company_name",
+    "country",
+    "source_channel",
+    "query_used",
+    "lead_source_url",
+    "evidence",
+    "status"
+  ],
+  "properties": {
+    "lead_id": {
+      "type": "string",
+      "pattern": "^LEAD-[0-9]{8}-[0-9]{3}$"
+    },
+    "campaign_id": {
+      "type": "string"
+    },
+    "created_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "owner": {
+      "type": "string",
+      "enum": [
+        "liyonggui",
+        "lizhanzheng"
+      ]
+    },
+    "domain": {
+      "type": "string",
+      "description": "去重主键，小写、去 www."
+    },
+    "dedup_status": {
+      "type": "string",
+      "enum": [
+        "唯一",
+        "历史-重复",
+        "本轮-重复"
+      ]
+    },
+    "company_name": {
+      "type": "string"
+    },
+    "website": {
+      "type": "string"
+    },
+    "country": {
+      "type": "string"
+    },
+    "country_iso2": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 2
+    },
+    "region_state": {
+      "type": "string"
+    },
+    "industry_l1": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "IND-xxx（模板 opt_l1）"
+    },
+    "segment_l3": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "v3 填 scenario_code（APP-xxx）；旧数据可为 l3_code"
+    },
+    "scenario_code": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "v3 扩展：= segment_l3"
+    },
+    "market_path": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "v3 扩展：Alibaba 式 市场>品类>场景 路径"
+    },
+    "main_business": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "一句话主营业务（官网原文改写）"
+    },
+    "upstream_role": {
+      "type": "string",
+      "enum": [
+        "终端品牌方",
+        "模块集成商",
+        "Tier1供应商",
+        "Tier2供应商",
+        "OEM/ODM工厂",
+        "合同制造商",
+        "产品开发公司",
+        "分销商/贸易商",
+        "纯机加工厂",
+        "其他"
+      ]
+    },
+    "account_segment": {
+      "type": "string",
+      "enum": [
+        "direct_buyer",
+        "potential_buyer",
+        "channel_partner",
+        "competitor",
+        "unknown"
+      ],
+      "description": "v3 扩展，由 upstream_role 映射（见 buyer_profiles.json）"
+    },
+    "employees": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "员工规模区间或数字；>200 降档；个人工作室剔除"
+    },
+    "employee_estimate": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "min": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "max": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "source_type": {
+          "type": "string"
+        },
+        "confidence": {
+          "type": "string",
+          "enum": [
+            "high",
+            "medium",
+            "low",
+            "unknown"
+          ]
+        }
+      }
+    },
+    "product_lines": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "part_ids": {
+      "type": "string",
+      "description": "旧字段：框架 v4 零件 ID，分号分隔（可空）"
+    },
+    "parts_demand": {
+      "type": "string",
+      "description": "最可能外购的零件（可附批量级）"
+    },
+    "materials": {
+      "type": "string"
+    },
+    "processes": {
+      "type": "string"
+    },
+    "demand_evidence": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "已核实事实",
+        "强采购信号",
+        "采购信号",
+        "潜在匹配",
+        null
+      ],
+      "description": "模板 opt_evid 四级；未评估/待核实时留空（null），不得写自由句子"
+    },
+    "iso_requirement": {
+      "type": "string",
+      "enum": [
+        "无强制认证",
+        "ISO9001",
+        "ISO13485",
+        "IATF16949",
+        "AS9100",
+        "HAF601",
+        "ASME/PED",
+        "其他",
+        "待核实"
+      ],
+      "description": "9 枚举（HAF601/ASME/PED/其他 导出到 xlsx 下拉时映射为 其他认证，原说明存 iso_requirement_note）"
+    },
+    "fit_score": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 100,
+      "description": "≡ total_score"
+    },
+    "tier": {
+      "type": "string",
+      "enum": [
+        "S",
+        "A",
+        "B",
+        "C"
+      ],
+      "description": "模板兼容标签：S=grade A 且≥85；A=grade A 80-84；B=grade B 65-79；C=其余"
+    },
+    "hook": {
+      "type": "string",
+      "description": "切入点：对方具体事实 → 需求推导 → 我方能力指标（≤2 句）"
+    },
+    "source_channel": {
+      "type": "string",
+      "enum": [
+        "Google搜索",
+        "Google Maps",
+        "Europages",
+        "ThomasNet",
+        "Kompass",
+        "展会名录",
+        "众筹平台",
+        "海关数据",
+        "LinkedIn",
+        "B2B平台",
+        "行业目录",
+        "转介绍",
+        "App Store"
+      ]
+    },
+    "query_used": {
+      "type": "string",
+      "description": "实际命中的搜索式（含页码：@p2）"
+    },
+    "query_source_row": {
+      "type": "string",
+      "description": "词库行号/场景码，如 APP-HUB-002#identity"
+    },
+    "batch_no": {
+      "type": "integer"
+    },
+    "lead_source_url": {
+      "type": "string",
+      "description": "首见链接（必须有，否则线索作废）"
+    },
+    "contact_name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "派生自主联系人（contacts.jsonl），不手填"
+    },
+    "contact_title": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "contact_email": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "contact_email_status": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "待筛选",
+        "已评估-入围",
+        "已评估-剔除",
+        "已挖联系人",
+        "信待审核",
+        "已发送",
+        "跟进1",
+        "跟进2",
+        "跟进3",
+        "已回复",
+        "报价中",
+        "已成交",
+        "已放弃",
+        "暂停"
+      ]
+    },
+    "next_action": {
+      "type": "string"
+    },
+    "next_action_date": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date"
+    },
+    "evidence": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "claim",
+          "source_url",
+          "source_type"
+        ],
+        "properties": {
+          "claim": {
+            "type": "string"
+          },
+          "source_url": {
+            "type": "string"
+          },
+          "source_type": {
+            "type": "string",
+            "enum": [
+              "official_website",
+              "official_doc",
+              "careers_page",
+              "supplier_page",
+              "crowdfunding",
+              "trade_show",
+              "directory",
+              "linkedin",
+              "news",
+              "app_store",
+              "search_snippet",
+              "other"
+            ]
+          },
+          "confidence": {
+            "type": "string",
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ]
+          },
+          "page": {
+            "type": "string",
+            "enum": [
+              "about",
+              "products",
+              "applications",
+              "manufacturing",
+              "supplier",
+              "contact",
+              "careers",
+              "other"
+            ]
+          }
+        }
+      }
+    },
+    "notes": {
+      "type": "string"
+    },
+    "last_updated": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "first_email_date": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "followup1_date": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "followup2_date": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "followup3_date": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "reply_date": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "reply_type": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "quote_date": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "quote_amount_usd": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "order_date": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "order_amount_usd": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "lost_reason": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "邮箱失效",
+        "无回复",
+        "明确拒绝",
+        "无认证资质",
+        "价格不匹配",
+        "同行",
+        "其他",
+        null
+      ],
+      "description": "与模板 opt_lost 7 项一致；转已放弃必填"
+    },
+    "score_components": {
+      "type": "object",
+      "description": "v3 扩展：五维子项，unknown 用字符串 'unknown'",
+      "properties": {
+        "manufacturing_demand": {
+          "type": [
+            "integer",
+            "string"
+          ]
+        },
+        "outsourcing_likelihood": {
+          "type": [
+            "integer",
+            "string"
+          ]
+        },
+        "process_capability_fit": {
+          "type": [
+            "integer",
+            "string"
+          ]
+        },
+        "scale_and_repeatability": {
+          "type": [
+            "integer",
+            "string"
+          ]
+        },
+        "contactability": {
+          "type": [
+            "integer",
+            "string"
+          ]
+        }
+      }
+    },
+    "grade": {
+      "type": "string",
+      "enum": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "description": "v3 扩展：100 分五维档位（与 optimized_advice 一致）"
+    },
+    "decision": {
+      "type": "string",
+      "enum": [
+        "prioritize",
+        "qualify",
+        "nurture",
+        "needs_manual_review",
+        "low_priority",
+        "exclude"
+      ]
+    },
+    "competitor_flag": {
+      "type": "boolean"
+    },
+    "competitor_reason": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "pages_checked": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "v3 扩展：已读页面类型"
+    },
+    "pages_unreachable": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "component_opportunities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "component_name",
+          "fit_level"
+        ],
+        "properties": {
+          "component_name": {
+            "type": "string"
+          },
+          "fit_level": {
+            "type": "string",
+            "enum": [
+              "high",
+              "medium",
+              "low",
+              "unknown"
+            ]
+          }
+        }
+      }
+    },
+    "custom_part_demand_evidence": {
+      "type": "string"
+    },
+    "outsourcing_signal": {
+      "type": "string"
+    },
+    "capability_gap": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "hook_source_url": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "v3 扩展：切入点所依据的页面链接"
+    },
+    "email_brief": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "交给 cold-email-writer 的紧凑交接包（固定 6 字段，含 hook_source_url）",
+      "required": [
+        "their_product",
+        "part_hypothesis",
+        "buying_context",
+        "yongsheng_proof",
+        "hook",
+        "hook_source_url"
+      ],
+      "properties": {
+        "their_product": {
+          "type": "string"
+        },
+        "part_hypothesis": {
+          "type": "string"
+        },
+        "buying_context": {
+          "type": "string"
+        },
+        "yongsheng_proof": {
+          "type": "string"
+        },
+        "hook": {
+          "type": "string"
+        },
+        "hook_source_url": {
+          "type": "string"
+        }
+      }
+    },
+    "rationale": {
+      "type": "string",
+      "description": "v3 扩展：评分依据一句话（含证据链接）"
+    },
+    "campaign_tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "total_score": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 100,
+      "description": "score 工具总分（有 unknown 时为 null）"
+    },
+    "competitor_state": {
+      "type": "string",
+      "enum": [
+        "not_competitor",
+        "suspected",
+        "competitor"
+      ]
+    },
+    "active_contact_id": {
+      "type": "string",
+      "description": "当前开发线程关联的联系人 contact_id"
+    },
+    "thread_first_sent_date": {
+      "type": "string",
+      "description": "当前线程首封发送日（跟进 +3/+7/+14 锚点）"
+    },
+    "user_approved_holds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "用户明确批准解除的 hold（如 cert_gate）"
+    }
+  }
+}

@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.png binary
+*.xlsx binary
+*.xls binary
+*.html text eol=lf
+research/ export-ignore
+data/ export-ignore
+tests/ export-ignore
+dist/ export-ignore

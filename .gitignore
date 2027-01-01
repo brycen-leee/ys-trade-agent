@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+dist/
+*.tmp
+*.tmp-*
+.crm.lock
+data/work/
+data/backups/
+data/.crm.lock
+runs/
