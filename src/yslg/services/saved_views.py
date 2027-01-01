@@ -8,7 +8,7 @@ from yslg.config import DATA
 from yslg.output import fail
 from yslg.store.jsonl import _atomic_write_json, data_lock
 
-VIEW_PARAM_KEYS = ("q", "lifecycle", "sort", "overdue", "tier", "outreach", "campaign", "grouped")
+VIEW_PARAM_KEYS = ("q", "lifecycle", "sort", "overdue", "tier", "outreach", "campaign", "grouped", "view")
 
 
 def _views_path():

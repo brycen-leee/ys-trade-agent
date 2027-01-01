@@ -3,10 +3,10 @@
 import datetime as dt
 
 from yslg.config import DATA
-from yslg.domain.rules import TERMINAL
+from yslg.domain.rules import EMAIL_CONF_ZH, TERMINAL
 from yslg.domain.state_machine import LIFECYCLE_ORDER, lifecycle_of
 from yslg.services.cards import lead_card
-from yslg.services.crm_core import _all_acts, _all_camps, _all_leads
+from yslg.services.crm_core import _all_acts, _all_camps, _all_contacts, _all_leads
 from yslg.store.jsonl import _load_jsonl, data_lock
 from yslg.util import today_str
 
@@ -149,3 +149,46 @@ def timeline(lead_id, limit=50):
     return [{"activity_id": a.get("activity_id"), "date": a.get("activity_date"), "type": a.get("activity_type"),
              "summary": a.get("summary"), "operator": a.get("operator"), "payload": a.get("payload")}
             for a in rows[:limit]]
+
+
+def contacts_list(q="", outreach=""):
+    """All contacts with joined lead context (People view)."""
+    ql = (q or "").strip().lower()
+    with data_lock():
+        leads, contacts = _all_leads(), _all_contacts()
+    leads_by = {l.get("lead_id"): l for l in leads}
+    out = []
+    for c in contacts:
+        lead = leads_by.get(c.get("lead_id")) or {}
+        rec = {
+            "contact_id": c.get("contact_id"),
+            "lead_id": c.get("lead_id"),
+            "full_name": c.get("full_name"),
+            "job_title": c.get("job_title"),
+            "email": c.get("email"),
+            "email_status": c.get("email_status"),
+            "email_confidence": EMAIL_CONF_ZH.get(c.get("email_status")) if c.get("email_status") else None,
+            "outreach_eligible": bool(c.get("outreach_eligible")),
+            "is_primary": bool(c.get("is_primary")),
+            "checked_at": c.get("checked_at"),
+            "contact_source_url": c.get("contact_source_url"),
+            "email_source_url": c.get("email_source_url"),
+            "phone": c.get("phone"),
+            "linkedin_profile_url": c.get("linkedin_profile_url"),
+            "company_name": lead.get("company_name"),
+            "domain": lead.get("domain"),
+            "country": lead.get("country"),
+            "lead_lifecycle": lifecycle_of(lead.get("status") or "待筛选") if lead else None,
+            "lead_status": lead.get("status"),
+        }
+        if outreach == "1" and not rec["outreach_eligible"]:
+            continue
+        if ql:
+            hay = " ".join(str(x or "") for x in (
+                rec["full_name"], rec["job_title"], rec["email"], rec["company_name"],
+                rec["domain"], rec["lead_id"], rec["contact_id"])).lower()
+            if ql not in hay:
+                continue
+        out.append(rec)
+    out.sort(key=lambda r: (not r["is_primary"], (r.get("company_name") or "").lower(), r.get("contact_id") or ""))
+    return {"query": q or "", "outreach": outreach or "", "count": len(out), "total": len(contacts), "contacts": out}

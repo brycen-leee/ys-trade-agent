@@ -8,6 +8,9 @@ Twenty 风格的工作台界面，消费 `yslg serve` 的 `/api/*` 与 `/events`
 - **右侧 Side Panel**：点行不跳页，右侧面板看详情/确认卡（Esc 关闭），列表仍可继续点选
 - **Cmd+K 命令面板**（cmdk）：搜索线索（走 `/api/leads?q=`）、页面跳转、刷新/切日期/打开经典版
 - **字段级筛选 chips**：筛选条件以可删除 chip 显示在表格上方（搜索/状态/Campaign/逾期/评级/仅可发），支持清除单个或全部
+- **内容视图全覆盖**：线索（列表/按状态分组/看板拖拽）、联系人（People 视图，含线索状态联动、仅可发筛选）、审核队列、跟进日历、Campaigns、知识补丁、设置（跟进序列/数据路径）
+- **看板拖拽**：按 lifecycle 分列，拖拽卡片到目标列会按 `allowed_targets` 映射状态并调 `/api/leads/{id}/status`（暂停/放弃提示原因，无合法流转给出提示）
+- **动效**：侧面板滑入、弹层淡入、页面切换淡入、按钮/卡片/行 hover 过渡（复刻 Twenty 的克制动效语言）
 - **批量操作条**：勾选行后在表格上方出现批量条：推进跟进 / 记录回复（正面询价·索要资料·婉拒退订·退信）/ 暂停 / 放弃，走 `/api/bulk`，按条返回成功/失败明细（门禁仍在内核强制）
 - **行内改状态**：状态胶囊点击弹出「变更状态」菜单（来自 CardView `allowed_targets`，服务端仍校验门禁；暂停/放弃会提示原因），不必进详情
 - **自定义列 / 列宽**：工具栏「列」可勾选显隐列，表头右缘拖拽调列宽，「重置列宽」；偏好存 localStorage，各列表页共享
@@ -34,6 +37,6 @@ FastAPI 自动托管 `src/yslg/adapters/web/spa/`：`/app/*`（深链回退到 i
 ## 结构
 
 - `src/App.tsx`：icon rail + 工作区切换 + 二级面板 + 顶栏（⌘K 按钮/日期/刷新）+ 路由（`/` 今日队列、`/leads[/:id]`、`/review[/:id]`、`/calendar`）
-- `src/pages/`：TodayPage / LeadsPage / ReviewPage / CalendarPage
-- `src/components/`：LeadTable（选择/列头筛选/状态胶囊）、HeaderFilter、CommandPalette（cmdk）、LeadDrawer / ReviewDrawer（右侧 Side Panel）、ui
+- `src/pages/`：TodayPage / LeadsPage / ReviewPage / CalendarPage / ContactsPage / CampaignsPage / PatchesPage / SettingsPage
+- `src/components/`：LeadTable（选择/列头筛选/状态胶囊/列宽）、BoardView（看板拖拽）、HeaderFilter、ColumnSettings、StatusCell、CommandPalette（cmdk）、LeadDrawer / ReviewDrawer（右侧 Side Panel）、ui
 - `src/api.ts` / `src/types.ts`：HTTP 封装与 CardView/ReviewCard 类型；`src/styles.css`：设计 tokens 与组件样式

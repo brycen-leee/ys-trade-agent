@@ -1,4 +1,4 @@
-import type { Activity, BulkResult, CalendarData, Campaign, Card, LeadsIndexData, ReviewCardData, ReviewQueueData, SavedView, TodayData } from "./types";
+import type { Activity, BulkResult, CalendarData, Campaign, Card, ContactRow, LeadsIndexData, PatchRow, ReviewCardData, ReviewQueueData, SavedView, SettingsData, TodayData } from "./types";
 
 const BASE = "/api";
 
@@ -74,4 +74,10 @@ export const api = {
   viewSave: (name: string, params: Record<string, string>) =>
     req<SavedView>("/views", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, params }) }),
   viewDelete: (id: string) => req<Record<string, unknown>>(`/views/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  contacts: (p: { q?: string; outreach?: string }) =>
+    req<{ query: string; outreach: string; count: number; total: number; contacts: ContactRow[] }>(
+      `/contacts?${qs({ q: p.q, outreach: p.outreach })}`
+    ),
+  patches: () => req<{ count: number; patches: PatchRow[] }>("/patches"),
+  settings: () => req<SettingsData>("/settings"),
 };

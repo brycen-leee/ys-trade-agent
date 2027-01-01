@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { BookmarkPlus, LayoutGrid, List as ListIcon, Search, X } from "lucide-react";
+import { BookmarkPlus, Kanban, LayoutGrid, List as ListIcon, Search, X } from "lucide-react";
 import { api } from "../api";
 import type { Card, LeadsIndexData } from "../types";
+import { BoardView } from "../components/BoardView";
 import { ColumnSettings } from "../components/ColumnSettings";
 import { HeaderFilter } from "../components/HeaderFilter";
 import { LeadDrawer } from "../components/LeadDrawer";
@@ -54,6 +55,7 @@ export function LeadsPage() {
   const outreach = sp.get("outreach") || "";
   const campaign = sp.get("campaign") || "";
   const grouped = sp.get("grouped") === "1";
+  const view = sp.get("view") || "list";
 
   function update(patch: Record<string, string | null>) {
     const next = new URLSearchParams(sp);
@@ -100,7 +102,7 @@ export function LeadsPage() {
     setSelected(new Set());
   }, [date, q, lifecycle, overdue, tier, outreach, campaign]);
 
-  const open = (id: string) => navigate("/leads/" + id);
+  const open = (id: string) => navigate("/leads/" + id + (sp.toString() ? "?" + sp.toString() : ""));
   const close = () => navigate("/leads" + (sp.toString() ? "?" + sp.toString() : ""));
 
   const selection: Selection = {
@@ -224,9 +226,17 @@ export function LeadsPage() {
               </option>
             ))}
           </select>
-          <button className={"btn" + (grouped ? " primary" : "")} onClick={() => update({ grouped: grouped ? null : "1" })}>
-            {grouped ? <ListIcon size={13} /> : <LayoutGrid size={13} />} {grouped ? "平铺列表" : "按状态分组"}
+          <button className={"btn" + (view !== "board" ? " primary" : "")} onClick={() => update({ view: null })}>
+            <ListIcon size={13} /> 列表
           </button>
+          <button className={"btn" + (view === "board" ? " primary" : "")} onClick={() => update({ view: "board", grouped: null })}>
+            <Kanban size={13} /> 看板
+          </button>
+          {view !== "board" && (
+            <button className={"btn" + (grouped ? " primary" : "")} onClick={() => update({ grouped: grouped ? null : "1" })}>
+              {grouped ? <ListIcon size={13} /> : <LayoutGrid size={13} />} {grouped ? "平铺列表" : "按状态分组"}
+            </button>
+          )}
           <ColumnSettings
             cols={LEAD_TABLE_COLUMNS.filter((c) => c.key !== "task" && c.key !== "company")}
             isVisible={prefs.isVisible}
@@ -309,6 +319,8 @@ export function LeadsPage() {
             <b>没有匹配的线索</b>
             {chips.length ? "试试移除部分筛选条件。" : "当前数据目录里还没有线索。"}
           </Empty>
+        ) : view === "board" ? (
+          <BoardView cards={data.cards} date={date} onOpen={open} onChanged={bump} />
         ) : grouped ? (
           <>
             {groups.map(([lc, cards]) => (

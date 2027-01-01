@@ -29,7 +29,7 @@ from yslg.services import review as svc_review
 from yslg.services import saved_views as svc_views
 from yslg.services.cards import get_card, tick, today_cards
 from yslg.services.crm_core import _all_acts, _all_leads
-from yslg.services.views import board, calendar, campaign_list, leads_index, patch_list, review_queue, timeline
+from yslg.services.views import board, calendar, campaign_list, contacts_list, leads_index, patch_list, review_queue, timeline
 from yslg.store.jsonl import data_lock
 from yslg.util import today_str
 
@@ -279,6 +279,15 @@ def create_app(enable_scheduler=False, interval=60):
             return _run_bulk(payload)
         except Exception as e:
             return JSONResponse({"error": "unexpected_tool_error", "type": type(e).__name__, "detail": str(e)[:300]}, status_code=500)
+
+    @app.get("/api/contacts")
+    def api_contacts(q: str = "", outreach: str = ""):
+        return _api(lambda: contacts_list(q=q, outreach=outreach))
+
+    @app.get("/api/settings")
+    def api_settings():
+        return _api(lambda: {"version": __version__, "home": str(HOME), "pack": str(SCRIPT_PACK),
+                             "kb": str(kb_dir()), "data": str(DATA), "sequences": load_sequences()})
 
     @app.get("/api/campaigns")
     def api_campaigns():

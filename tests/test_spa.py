@@ -175,6 +175,23 @@ class TestSpaServing(BaseTest):
         d = idx("date=2027-01-01&campaign=CAM-OTHER")
         self.assertEqual(d["count"], 0)
 
+        # contacts (People view) + settings endpoints
+        code, _, body = _http("GET", self.base + "/api/contacts?q=jane")
+        self.assertEqual(code, 200, body)
+        cd = json.loads(body)
+        self.assertEqual(cd["count"], 1)
+        self.assertEqual(cd["contacts"][0]["email"], "jane@f1.de")
+        self.assertEqual(cd["contacts"][0]["lead_lifecycle"], "已挖联系人")
+        code, _, body = _http("GET", self.base + "/api/contacts?outreach=1")
+        self.assertEqual(json.loads(body)["count"], 1)
+        code, _, body = _http("GET", self.base + "/api/contacts?outreach=1&q=nomatch")
+        self.assertEqual(json.loads(body)["count"], 0)
+        code, _, body = _http("GET", self.base + "/api/settings")
+        self.assertEqual(code, 200, body)
+        st = json.loads(body)
+        self.assertEqual([f["day"] for f in st["sequences"]["followups"]], [3, 7, 14])
+        self.assertIn("data", st)
+
 
     def test_allowed_targets_bulk_actions_and_saved_views(self):
         from test_v31 import good_dims, good_eb

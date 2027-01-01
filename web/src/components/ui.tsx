@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from "react";
 import { X } from "lucide-react";
 
-const LIFECYCLE_DOT: Record<string, string> = {
+export const LIFECYCLE_DOT: Record<string, string> = {
   "待筛选": "#9aa0a8",
   "已评估-入围": "#3d6bf5",
   "已评估-剔除": "#c2c6cc",
@@ -14,6 +14,17 @@ const LIFECYCLE_DOT: Record<string, string> = {
   "已放弃": "#b8bcc3",
   "暂停": "#8b8f97",
 };
+
+const STATUS_TO_LIFECYCLE: Record<string, string> = {
+  "已发送": "联系中",
+  "跟进1": "联系中",
+  "跟进2": "联系中",
+  "跟进3": "联系中",
+};
+
+export function statusLifecycle(status: string): string {
+  return STATUS_TO_LIFECYCLE[status] || status;
+}
 
 export function StatusPill({ lifecycle }: { lifecycle: string }) {
   const color = LIFECYCLE_DOT[lifecycle] || "#9aa0a8";

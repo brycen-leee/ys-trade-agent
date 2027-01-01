@@ -345,3 +345,33 @@ table.tbl .chk input:checked { opacity: 1; }
   border-radius: 4px; display: inline-flex; align-items: center; font-size: 13px; line-height: 1;
 }
 .cnt-btn:hover { background: #d9dbdf; color: var(--text); }
+
+/* ---------- kanban board ---------- */
+.board { display: flex; gap: 12px; overflow-x: auto; padding: 12px; align-items: flex-start; }
+.board-col { width: 268px; flex: 0 0 268px; background: #f7f8fa; border: 1px solid var(--border); border-radius: 10px; padding: 8px; transition: background 0.12s, border-color 0.12s; }
+.board-col.over { background: #eef2ff; border-color: #b9c7ff; }
+.board-col-head { display: flex; align-items: center; gap: 6px; padding: 2px 4px 8px; font-size: 12.5px; font-weight: 600; color: var(--text-2); }
+.board-col-head .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.board-col-head .n { color: var(--text-3); font-weight: 400; margin-left: auto; font-variant-numeric: tabular-nums; }
+.board-card {
+  background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 9px 10px; margin-bottom: 8px;
+  cursor: pointer; box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+  transition: box-shadow 0.12s, transform 0.12s, border-color 0.12s;
+}
+.board-card:hover { box-shadow: 0 3px 10px rgba(16, 24, 40, 0.08); transform: translateY(-1px); }
+.board-card.dragging { opacity: 0.45; }
+.board-card .bc-co { font-weight: 600; font-size: 12.5px; }
+.board-card .bc-meta { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+.board-card .bc-line { font-size: 11.5px; color: var(--text-3); margin-top: 5px; }
+.board-empty-hint { padding: 14px 8px; text-align: center; color: var(--text-3); font-size: 12px; }
+
+/* ---------- motion (Twenty-like subtle transitions) ---------- */
+@keyframes slideInRight { from { transform: translateX(26px); opacity: 0.55; } to { transform: none; opacity: 1; } }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(-2px); } to { opacity: 1; transform: none; } }
+@keyframes pageIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+.side-panel { animation: slideInRight 0.18s ease-out; }
+.popmenu, .hfilter-menu, .status-menu, .colmenu, .cmdk-panel, .cmdk-overlay { animation: fadeIn 0.12s ease-out; }
+.content > * { animation: pageIn 0.14s ease-out; }
+.btn, .rail-btn, .subpanel-item, .nav-item { transition: background 0.12s, border-color 0.12s, color 0.12s, box-shadow 0.12s, transform 0.12s; }
+table.tbl tbody tr { transition: background 0.08s; }
+.kpi, .panel { transition: box-shadow 0.12s, border-color 0.12s; }

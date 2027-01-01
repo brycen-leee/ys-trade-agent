@@ -168,3 +168,46 @@ export type BulkResult = {
   ok: { lead_id: string; [k: string]: unknown }[];
   failed: { lead_id: string; error: string; [k: string]: unknown }[];
 };
+
+export type ContactRow = {
+  contact_id: string;
+  lead_id: string;
+  full_name?: string | null;
+  job_title?: string | null;
+  email?: string | null;
+  email_status?: string | null;
+  email_confidence?: string | null;
+  outreach_eligible?: boolean;
+  is_primary?: boolean;
+  checked_at?: string | null;
+  contact_source_url?: string | null;
+  email_source_url?: string | null;
+  phone?: string | null;
+  linkedin_profile_url?: string | null;
+  company_name?: string | null;
+  domain?: string | null;
+  country?: string | null;
+  lead_lifecycle?: string | null;
+  lead_status?: string | null;
+};
+
+export type PatchRow = {
+  patch_id: string;
+  status?: string | null;
+  change_type?: string | null;
+  code?: string | null;
+  field?: string | null;
+  proposed_at?: string | null;
+  proposed_by?: string | null;
+  evidence?: string | null;
+  new_value?: unknown;
+};
+
+export type SettingsData = {
+  version: string;
+  home: string;
+  pack: string;
+  kb: string;
+  data: string;
+  sequences: Record<string, unknown>;
+};

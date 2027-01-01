@@ -5,22 +5,29 @@ import {
   CalendarDays,
   Check,
   ExternalLink,
+  FileText,
   Inbox,
+  Megaphone,
   RefreshCw,
   Search,
   Settings,
   ShieldCheck,
+  Users,
 } from "lucide-react";
 import { TodayPage } from "./pages/TodayPage";
 import { LeadsPage } from "./pages/LeadsPage";
 import { ReviewPage } from "./pages/ReviewPage";
 import { CalendarPage } from "./pages/CalendarPage";
+import { ContactsPage } from "./pages/ContactsPage";
+import { CampaignsPage } from "./pages/CampaignsPage";
+import { PatchesPage } from "./pages/PatchesPage";
+import { SettingsPage } from "./pages/SettingsPage";
 import { CommandPalette } from "./components/CommandPalette";
 import { api } from "./api";
 import type { Campaign, SavedView } from "./types";
 import { UIContext, localToday, useUI } from "./ui-context";
 
-const FILTER_KEYS = ["q", "lifecycle", "overdue", "tier", "outreach", "campaign", "grouped"];
+const FILTER_KEYS = ["q", "lifecycle", "overdue", "tier", "outreach", "campaign", "grouped", "view"];
 
 function SubItem({ to, label, count, active }: { to: string; label: string; count?: number; active?: boolean }) {
   return (
@@ -38,12 +45,30 @@ function Shell() {
   const curParams = new URLSearchParams(location.search);
   const activeSection = path.startsWith("/leads")
     ? "leads"
-    : path.startsWith("/review")
-      ? "review"
-      : path.startsWith("/calendar")
-        ? "calendar"
-        : "today";
-  const title = activeSection === "leads" ? "线索" : activeSection === "review" ? "审核队列" : activeSection === "calendar" ? "跟进日历" : "今日队列";
+    : path.startsWith("/contacts")
+      ? "contacts"
+      : path.startsWith("/review")
+        ? "review"
+        : path.startsWith("/calendar")
+          ? "calendar"
+          : path.startsWith("/campaigns")
+            ? "campaigns"
+            : path.startsWith("/patches")
+              ? "patches"
+              : path.startsWith("/settings")
+                ? "settings"
+                : "today";
+  const TITLES: Record<string, string> = {
+    today: "今日队列",
+    leads: "线索",
+    contacts: "联系人",
+    review: "审核队列",
+    calendar: "跟进日历",
+    campaigns: "Campaigns",
+    patches: "知识补丁",
+    settings: "设置",
+  };
+  const title = TITLES[activeSection] || "今日队列";
 
   const [wsOpen, setWsOpen] = useState(false);
   const wsRef = useRef<HTMLDivElement>(null);
@@ -117,9 +142,9 @@ function Shell() {
               <a className="popmenu-item" href="/today">
                 <ExternalLink size={14} /> 经典版页面
               </a>
-              <a className="popmenu-item" href="/settings">
+              <Link className="popmenu-item" to="/settings" onClick={() => setWsOpen(false)}>
                 <Settings size={14} /> 设置
-              </a>
+              </Link>
               <a className="popmenu-item" href="/docs" target="_blank" rel="noopener">
                 <ExternalLink size={14} /> API 文档
               </a>
@@ -133,16 +158,25 @@ function Shell() {
         <Link to="/leads" className={"rail-btn" + (activeSection === "leads" ? " active" : "")} title="线索">
           <Building2 size={18} />
         </Link>
+        <Link to="/contacts" className={"rail-btn" + (activeSection === "contacts" ? " active" : "")} title="联系人">
+          <Users size={18} />
+        </Link>
         <Link to="/review" className={"rail-btn" + (activeSection === "review" ? " active" : "")} title="审核队列">
           <ShieldCheck size={18} />
         </Link>
         <Link to="/calendar" className={"rail-btn" + (activeSection === "calendar" ? " active" : "")} title="跟进日历">
           <CalendarDays size={18} />
         </Link>
+        <Link to="/campaigns" className={"rail-btn" + (activeSection === "campaigns" ? " active" : "")} title="Campaigns">
+          <Megaphone size={18} />
+        </Link>
+        <Link to="/patches" className={"rail-btn" + (activeSection === "patches" ? " active" : "")} title="知识补丁">
+          <FileText size={18} />
+        </Link>
         <div className="rail-spacer" />
-        <a className="rail-btn" href="/settings" title="设置（经典版）">
+        <Link to="/settings" className={"rail-btn" + (activeSection === "settings" ? " active" : "")} title="设置">
           <Settings size={18} />
-        </a>
+        </Link>
       </aside>
 
       <aside className="subpanel">
@@ -222,6 +256,35 @@ function Shell() {
           </>
         )}
 
+        {activeSection === "contacts" && (
+          <>
+            <div className="subpanel-section">视图</div>
+            <SubItem to="/contacts" label="全部联系人" active={viewActive("/contacts")} />
+            <SubItem to="/contacts?outreach=1" label="仅可发联系人" active={viewActive("/contacts?outreach=1")} />
+          </>
+        )}
+
+        {activeSection === "campaigns" && (
+          <>
+            <div className="subpanel-section">Campaigns</div>
+            <SubItem to="/campaigns" label="全部 Campaign" active={viewActive("/campaigns")} />
+          </>
+        )}
+
+        {activeSection === "patches" && (
+          <>
+            <div className="subpanel-section">知识运营</div>
+            <SubItem to="/patches" label="全部提案" active={viewActive("/patches")} />
+          </>
+        )}
+
+        {activeSection === "settings" && (
+          <>
+            <div className="subpanel-section">设置</div>
+            <SubItem to="/settings" label="基本信息" active={viewActive("/settings")} />
+          </>
+        )}
+
         <div className="subpanel-foot">
           <a href="/today">经典版页面 ↗</a>
           <span>v3.2.0.dev0</span>
@@ -257,6 +320,10 @@ function Shell() {
             <Route path="/review" element={<ReviewPage />} />
             <Route path="/review/:leadId" element={<ReviewPage />} />
             <Route path="/calendar" element={<CalendarPage />} />
+            <Route path="/contacts" element={<ContactsPage />} />
+            <Route path="/campaigns" element={<CampaignsPage />} />
+            <Route path="/patches" element={<PatchesPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </div>
